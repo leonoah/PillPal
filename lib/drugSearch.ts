@@ -7,15 +7,18 @@ export interface Drug {
   en: string;
   form: string;
   route: RouteKey | null;
+  /** Active ingredients, e.g. "PARACETAMOL". */
+  active: string;
 }
 
-/** Compact row in drugs.json: [regNum, he, en, form, route]. */
-type Row = [string, string, string, string, RouteKey | ""];
+/** Compact row in drugs.json: [regNum, he, en, form, route, active]. Built by scripts/convert-drugs.py. */
+type Row = [string, string, string, string, RouteKey | "", string];
 
 export interface Indexed {
   drug: Drug;
   he: string;
   en: string;
+  active: string;
 }
 
 let catalog: Promise<Indexed[]> | null = null;
@@ -24,9 +27,9 @@ export function loadCatalog(): Promise<Indexed[]> {
   catalog ??= fetch("/drugs.json")
     .then((r) => (r.ok ? (r.json() as Promise<Row[]>) : []))
     .then((rows) =>
-      rows.map(([regNum, he, en, form, route]) => {
-        const drug: Drug = { regNum, he, en, form, route: route || null };
-        return { drug, he: normalize(he), en: normalize(en) };
+      rows.map(([regNum, he, en, form, route, active]) => {
+        const drug: Drug = { regNum, he, en, form, route: route || null, active: active ?? "" };
+        return { drug, he: normalize(he), en: normalize(en), active: normalize(active ?? "") };
       }),
     )
     .catch(() => []);
@@ -96,7 +99,12 @@ export function searchIn(all: Indexed[], query: string, limit = 20): Drug[] {
   for (const it of all) {
     const heWords = it.he.split(" ");
     const enWords = it.en.split(" ");
-    const s = Math.max(scoreName(q, it.he, heWords), scoreName(q, it.en, enWords));
+    const s = Math.max(
+      scoreName(q, it.he, heWords),
+      scoreName(q, it.en, enWords),
+      // generic name ("paracetamol") ranks below brand names
+      scoreName(q, it.active, it.active.split(" ")) * 0.6,
+    );
     if (s > 0) scored.push({ d: it.drug, s });
   }
   scored.sort((a, b) => b.s - a.s || a.d.he.length - b.d.he.length);

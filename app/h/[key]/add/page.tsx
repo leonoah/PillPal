@@ -242,7 +242,7 @@ function FindStep({
                 )
               }
               title={h.he || h.en}
-              sub={[h.en !== h.he ? h.en : "", h.form].filter(Boolean).join(" · ")}
+              sub={[h.en, h.form, h.active.toLowerCase()].filter(Boolean).join(" · ")}
             />
           ))}
         </Section>
