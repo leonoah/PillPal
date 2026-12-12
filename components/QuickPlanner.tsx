@@ -13,6 +13,8 @@ const HOURS = Array.from({ length: 18 }, (_, i) => `${String(i + 6).padStart(2, 
 
 interface Drag {
   med: Medication;
+  /** Set when moving a scheduled time rather than adding a new one. */
+  item?: PlanItem;
   x: number;
   y: number;
 }
@@ -20,6 +22,7 @@ interface Drag {
 /**
  * "My meds" palette above an hourly timeline. Drag a med onto an hour (or tap the med, then the hour)
  * and it is added every day of the week, with the dose it had last time.
+ * A med already on the timeline can be dragged to another hour to move it.
  */
 export function QuickPlanner({
   weekItems,
@@ -36,7 +39,7 @@ export function QuickPlanner({
   editHref: (medId: string) => string;
   onOpenItem: (id: string) => void;
 }) {
-  const { data, addSchedule, deleteItem, removeMed } = useStore();
+  const { data, addSchedule, deleteItem, removeMed, changeItem } = useStore();
   const [confirmDel, setConfirmDel] = useState(false);
   const meds = useMemo(() => (data?.meds ?? []).filter((m) => !m.archived), [data]);
   const medsById = useMemo(() => new Map(meds.map((m) => [m.id, m])), [meds]);
@@ -44,7 +47,8 @@ export function QuickPlanner({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; item?: PlanItem } | null>(null);
-  const press = useRef<{ med: Medication; x: number; y: number; id: number; dragging: boolean } | null>(null);
+  const press = useRef<{ med: Medication; item?: PlanItem; x: number; y: number; id: number; dragging: boolean } | null>(null);
+  const justDragged = useRef(false);
   const paletteRef = useRef<HTMLDivElement>(null);
   const scrollDir = useRef(0);
 
@@ -80,6 +84,19 @@ export function QuickPlanner({
     [weekItems, lastDose, addSchedule, from, onOpenItem],
   );
 
+  const moveItem = useCallback(
+    async (med: Medication, item: PlanItem, time: string) => {
+      if (item.time === time) return;
+      if (weekItems.some((i) => i.medId === med.id && i.time === time)) {
+        setToast({ text: `${med.name} כבר נמצאת ב־${time}` });
+        return;
+      }
+      await changeItem(item, { time }, from);
+      setToast({ text: `${med.name} הועברה ל־${time}` });
+    },
+    [weekItems, changeItem, from],
+  );
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 4500);
@@ -111,7 +128,7 @@ export function QuickPlanner({
         setSelected(null);
       }
       e.preventDefault();
-      setDrag({ med: p.med, x: e.clientX, y: e.clientY });
+      setDrag({ med: p.med, item: p.item, x: e.clientX, y: e.clientY });
       setHover(slotAt(e.clientX, e.clientY));
       const top = paletteRef.current?.getBoundingClientRect().bottom ?? 0;
       scrollDir.current = e.clientY > window.innerHeight - 90 ? 1 : e.clientY < top + 30 ? -1 : 0;
@@ -125,8 +142,10 @@ export function QuickPlanner({
         const slot = slotAt(e.clientX, e.clientY);
         setDrag(null);
         setHover(null);
-        if (slot) void drop(p.med, slot);
-      } else {
+        justDragged.current = true;
+        setTimeout(() => (justDragged.current = false), 50);
+        if (slot) void (p.item ? moveItem(p.med, p.item, slot) : drop(p.med, slot));
+      } else if (!p.item) {
         setConfirmDel(false);
         setSelected((s) => (s === p.med.id ? null : p.med.id));
       }
@@ -145,7 +164,7 @@ export function QuickPlanner({
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
     };
-  }, [drop]);
+  }, [drop, moveItem]);
 
   const selectedMed = selected ? medsById.get(selected) : undefined;
   const byTime = new Map<string, PlanItem[]>();
@@ -164,7 +183,7 @@ export function QuickPlanner({
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="text-[15px] font-bold">התרופות שלי</h2>
             <span className="text-xs text-muted">
-              {selectedMed ? "עכשיו הקישו על שעה" : "גוררים לשעה, או מקישים ואז בוחרים שעה"}
+              {selectedMed ? "עכשיו הקישו על שעה" : "גוררים לשעה. גם תרופה בציר אפשר לגרור לשעה אחרת"}
             </span>
           </div>
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
@@ -273,14 +292,23 @@ export function QuickPlanner({
                     <button
                       key={it.id}
                       disabled={readOnly}
+                      onPointerDown={(e) => {
+                        if (readOnly || e.button !== 0 || selectedMed) return;
+                        press.current = { med, item: it, x: e.clientX, y: e.clientY, id: e.pointerId, dragging: false };
+                      }}
+                      onContextMenu={(e) => e.preventDefault()}
+                      style={readOnly ? undefined : { touchAction: "none", WebkitTouchCallout: "none" }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (justDragged.current) return;
                         if (tappable && selectedMed) {
                           void drop(selectedMed, time);
                           setSelected(null);
                         } else onOpenItem(it.id);
                       }}
-                      className="flex items-center gap-1.5 rounded-full bg-canvas py-1 pe-3 ps-1 text-start"
+                      className={`flex select-none items-center gap-1.5 rounded-full bg-canvas py-1 pe-3 ps-1 text-start ${
+                        drag?.item?.id === it.id ? "opacity-30" : ""
+                      }`}
                     >
                       <MedBadge med={med} size={28} />
                       <span className="text-[14px] font-semibold">{med.name}</span>
