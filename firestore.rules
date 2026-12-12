@@ -8,11 +8,12 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /households/{key} {
       allow get, create, update: if key.size() >= 20;
+      // 'notified' (which reminders went out) is written only by the server.
       allow list, delete: if false;
 
       match /{collection}/{docId} {
         allow read, write: if key.size() >= 20
-          && collection in ['meds', 'items', 'logs'];
+          && collection in ['meds', 'items', 'logs', 'devices'];
       }
     }
   }

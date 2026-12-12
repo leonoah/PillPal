@@ -83,3 +83,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-pop, .animate-sheet, .animate-fade { animation: none; }
 }
+
+@media print {
+  html, body { background: white; }
+  nav { display: none !important; }
+  .card { box-shadow: none; }
+}

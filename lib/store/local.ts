@@ -60,5 +60,10 @@ export function localBackend(key: string): Backend {
     setLog: (log) => write((d) => ({ ...d, logs: [...d.logs.filter((l) => l.id !== log.id), log] })),
     deleteLog: (id) => write((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id) })),
     saveSettings: (settings) => write((d) => ({ ...d, settings })),
+    async moveTo(newKey) {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) localStorage.setItem(`pillpal:data:${newKey}`, raw);
+      localStorage.removeItem(storageKey);
+    },
   };
 }
