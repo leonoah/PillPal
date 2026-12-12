@@ -1,0 +1,174 @@
+"use client";
+
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo } from "react";
+import { colorOf, iconOf } from "@/components/icons";
+import { Loading } from "@/components/Loading";
+import { MedBadge } from "@/components/MedBadge";
+import {
+  addDays, DAY_SHORT, dateKey, dosesForDate, parseDateKey, weekLabel, weekStart, type DoseInstance,
+} from "@/lib/schedule";
+import { useStore } from "@/lib/store";
+
+export default function WeekPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Week />
+    </Suspense>
+  );
+}
+
+function Week() {
+  const { data, now, householdKey } = useStore();
+  const params = useSearchParams();
+  const start = weekStart(params.get("w") ? parseDateKey(params.get("w")!) : now);
+  const base = `/h/${householdKey}`;
+  const today = dateKey(now);
+
+  const { days, times, cells, meds } = useMemo(() => {
+    const days = Array.from({ length: 7 }, (_, i) => dateKey(addDays(start, i)));
+    const cells = new Map<string, DoseInstance[]>();
+    const times = new Set<string>();
+    const medIds = new Set<string>();
+    if (data) {
+      for (const d of days) {
+        for (const dose of dosesForDate(data, d, now)) {
+          times.add(dose.time);
+          medIds.add(dose.med.id);
+          const k = `${d}|${dose.time}`;
+          if (!cells.has(k)) cells.set(k, []);
+          cells.get(k)!.push(dose);
+        }
+      }
+    }
+    const meds = data?.meds.filter((m) => medIds.has(m.id)) ?? [];
+    return { days, times: [...times].sort(), cells, meds };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, now, start.getTime()]);
+
+  if (!data) return <Loading />;
+
+  const prevW = dateKey(addDays(start, -7));
+  const nextW = dateKey(addDays(start, 7));
+
+  return (
+    <main className="px-4 pt-[max(env(safe-area-inset-top),1.25rem)]">
+      <header className="mb-5 flex items-end justify-between px-1">
+        <div>
+          <p className="text-[15px] font-semibold text-muted">{weekLabel(start)}</p>
+          <h1 className="text-[34px] font-extrabold tracking-tight">השבוע</h1>
+        </div>
+        <div className="flex gap-1 pb-2">
+          <Link href={`${base}/week?w=${prevW}`} className="btn btn-quiet h-9 w-9" aria-label="שבוע קודם">
+            <ChevronRight size={20} />
+          </Link>
+          <Link href={`${base}/week?w=${nextW}`} className="btn btn-quiet h-9 w-9" aria-label="שבוע הבא">
+            <ChevronLeft size={20} />
+          </Link>
+        </div>
+      </header>
+
+      <div className="card overflow-hidden p-2">
+        <div className="grid grid-cols-[3rem_repeat(7,1fr)]">
+          <div />
+          {days.map((d, i) => {
+            const isToday = d === today;
+            return (
+              <Link key={d} href={`${base}?d=${d}`} className="flex flex-col items-center py-2">
+                <span className={`text-xs ${isToday ? "font-bold text-accent" : "text-muted"}`}>{DAY_SHORT[i]}</span>
+                <span
+                  className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
+                    isToday ? "bg-accent text-white" : ""
+                  }`}
+                >
+                  {parseDateKey(d).getDate()}
+                </span>
+              </Link>
+            );
+          })}
+          {times.length === 0 && (
+            <p className="col-span-8 py-10 text-center text-muted">אין תרופות בשבוע הזה</p>
+          )}
+          {times.map((t) => (
+            <Row key={t} time={t} days={days} cells={cells} base={base} today={today} />
+          ))}
+        </div>
+      </div>
+
+      {meds.length > 0 && (
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          {meds.map((m) => (
+            <div key={m.id} className="flex items-center gap-2 rounded-2xl bg-white px-3 py-2">
+              <MedBadge med={m} size={28} />
+              <span className="truncate text-sm font-medium">{m.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <Link href={`${base}/plan?week=${dateKey(start)}`} className="btn btn-primary mt-6 h-13 w-full text-[17px]">
+        עריכת התוכנית לשבוע הזה
+      </Link>
+    </main>
+  );
+}
+
+function Row({
+  time,
+  days,
+  cells,
+  base,
+  today,
+}: {
+  time: string;
+  days: string[];
+  cells: Map<string, DoseInstance[]>;
+  base: string;
+  today: string;
+}) {
+  return (
+    <>
+      <div className="flex items-start justify-center border-t border-line/70 pt-2.5 text-[13px] font-semibold tabular-nums text-muted">
+        {time}
+      </div>
+      {days.map((d) => {
+        const list = cells.get(`${d}|${time}`) ?? [];
+        return (
+          <Link
+            key={d}
+            href={`${base}?d=${d}`}
+            className={`flex min-h-12 flex-col items-center gap-1 border-t border-line/70 py-2 ${d === today ? "bg-accent/5" : ""}`}
+          >
+            {list.map((dose) => (
+              <Dot key={dose.key} dose={dose} />
+            ))}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+function Dot({ dose }: { dose: DoseInstance }) {
+  const c = colorOf(dose.med.color);
+  const Icon = iconOf(dose.med.icon);
+  const given = dose.state === "given";
+  const problem = dose.state === "missed" || dose.state === "vomited" || dose.state === "refused";
+  return (
+    <span
+      title={`${dose.med.name} · ${dose.item.dose}`}
+      className="relative flex h-7 w-7 items-center justify-center rounded-[30%]"
+      style={{
+        background: given ? c.hex : problem ? "#e5e5ea" : c.soft,
+        outline: dose.state === "late" ? "2px solid #ff9500" : undefined,
+      }}
+    >
+      {given ? (
+        <Check size={16} color="white" strokeWidth={3} />
+      ) : (
+        <Icon size={15} color={problem ? "#8e8e93" : c.hex} strokeWidth={2.4} />
+      )}
+    </span>
+  );
+}
