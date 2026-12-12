@@ -4,7 +4,9 @@ import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut as fbSignOut,
   type User,
 } from "firebase/auth";
-import { arrayRemove, arrayUnion, doc, getDoc, getFirestore, setDoc } from "firebase/firestore";
+import {
+  arrayRemove, arrayUnion, collection, doc, getDoc, getDocs, getFirestore, setDoc, writeBatch,
+} from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { firebaseApp, firebaseConfigured } from "./firebase";
 
@@ -96,4 +98,24 @@ export async function moveHousehold(user: User, from: string, to: string): Promi
     { merge: true },
   );
   await setDoc(userDoc(user.uid), { households: arrayUnion(to) }, { merge: true });
+}
+
+/**
+ * Deletes a family for good: its meds, plan, history, appointments and devices, and removes it
+ * from the account. The household document itself can't be deleted (rules), so it is emptied.
+ */
+export async function deleteHousehold(user: User, key: string): Promise<void> {
+  const db = getFirestore(firebaseApp());
+  const root = doc(db, "households", key);
+  for (const name of ["meds", "items", "logs", "events", "devices"]) {
+    const snap = await getDocs(collection(root, name));
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const d of snap.docs.slice(i, i + 400)) batch.delete(d.ref);
+      await batch.commit();
+    }
+  }
+  await setDoc(root, {});
+  await setDoc(userDoc(user.uid), { households: arrayRemove(key) }, { merge: true });
+  if (localStorage.getItem("pillpal:last-household") === key) localStorage.removeItem("pillpal:last-household");
 }
