@@ -24,6 +24,8 @@ interface StoreValue {
   addSchedule(medId: string, times: NewTime[], days: number[], from: Date): Promise<PlanItem[]>;
   /** Changes an item from `from` (never earlier than now); past doses keep the old version. */
   changeItem(item: PlanItem, patch: Partial<Pick<PlanItem, "dose" | "time" | "days">>, from?: Date): Promise<void>;
+  /** Removes a med from "my meds" and stops all its doses from now on. History is kept. */
+  removeMed(med: Medication): Promise<void>;
   /** Deletes an item outright (used to undo an add that just happened). */
   deleteItem(item: PlanItem): Promise<void>;
   /** Stops an item from `from` (never earlier than now). */
@@ -88,6 +90,18 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
         }
         const next: PlanItem = { ...item, ...patch, id: randomId(), start: nowIso, end: item.end };
         await backend.writeItems([{ ...item, end: nowIso }, next]);
+      },
+      async removeMed(med) {
+        const nowIso = new Date().toISOString();
+        const upserts: PlanItem[] = [];
+        const deletes: string[] = [];
+        for (const it of items()) {
+          if (it.medId !== med.id || (it.end && it.end <= nowIso)) continue;
+          if (it.start >= nowIso) deletes.push(it.id);
+          else upserts.push({ ...it, end: nowIso });
+        }
+        await backend.writeItems(upserts, deletes);
+        await backend.upsertMed({ ...med, archived: true });
       },
       deleteItem: (item) => backend.writeItems([], [item.id]),
       async stopItem(item, from) {

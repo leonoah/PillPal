@@ -23,6 +23,8 @@ export interface Medication {
   condition: ConditionKey;
   note?: string;
   createdAt: string;
+  /** Removed from "my meds". Kept so the history still shows its name. */
+  archived?: boolean;
 }
 
 /**

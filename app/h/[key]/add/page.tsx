@@ -107,7 +107,7 @@ function Wizard() {
       </div>
 
       {step === "find" && (
-        <FindStep cabinet={cabinetOnly ? [] : data.meds} allMeds={data.meds} usedColors={usedColors} onPick={pick} />
+        <FindStep cabinet={cabinetOnly ? [] : data.meds.filter((m) => !m.archived)} allMeds={data.meds} usedColors={usedColors} onPick={pick} />
       )}
       {step === "look" && med && (
         <LookStep

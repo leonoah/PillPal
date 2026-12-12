@@ -114,7 +114,7 @@ export function ItemSheet({
         <Check size={20} /> שמירה
       </button>
       <button className="btn mt-2 h-12 w-full text-[#d70015]" disabled={busy} onClick={stop}>
-        <Ban size={18} /> הפסקת המנה של {item.time}
+        <Ban size={18} /> מחיקת המנה של {item.time}
       </button>
     </Sheet>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Undo2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MedBadge } from "./MedBadge";
@@ -36,8 +36,9 @@ export function QuickPlanner({
   editHref: (medId: string) => string;
   onOpenItem: (id: string) => void;
 }) {
-  const { data, addSchedule, deleteItem } = useStore();
-  const meds = data?.meds ?? [];
+  const { data, addSchedule, deleteItem, removeMed } = useStore();
+  const [confirmDel, setConfirmDel] = useState(false);
+  const meds = useMemo(() => (data?.meds ?? []).filter((m) => !m.archived), [data]);
   const medsById = useMemo(() => new Map(meds.map((m) => [m.id, m])), [meds]);
   const [selected, setSelected] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -126,6 +127,7 @@ export function QuickPlanner({
         setHover(null);
         if (slot) void drop(p.med, slot);
       } else {
+        setConfirmDel(false);
         setSelected((s) => (s === p.med.id ? null : p.med.id));
       }
     };
@@ -201,9 +203,40 @@ export function QuickPlanner({
               <Link href={editHref(selectedMed.id)} className="btn btn-quiet h-8 px-3 text-sm">
                 <Pencil size={14} /> שם ומראה
               </Link>
+              <button
+                onClick={() => setConfirmDel(true)}
+                className="btn btn-quiet h-8 w-8 text-[#d70015]"
+                aria-label="מחיקת התרופה"
+              >
+                <Trash2 size={15} />
+              </button>
               <button onClick={() => setSelected(null)} className="btn h-8 px-2 text-sm text-muted">
                 ביטול
               </button>
+            </div>
+          )}
+          {selectedMed && confirmDel && (
+            <div className="mt-2 rounded-2xl bg-white p-3 text-sm">
+              <p className="mb-2">
+                למחוק את <b>{selectedMed.name}</b> מהתרופות שלי? כל המנות שלה יופסקו מעכשיו. ההיסטוריה נשמרת.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  className="btn h-9 flex-1 bg-[#d70015] text-white"
+                  onClick={async () => {
+                    const m = selectedMed;
+                    setConfirmDel(false);
+                    setSelected(null);
+                    await removeMed(m);
+                    setToast({ text: `${m.name} נמחקה` });
+                  }}
+                >
+                  <Trash2 size={15} /> מחיקה
+                </button>
+                <button className="btn btn-quiet h-9 flex-1" onClick={() => setConfirmDel(false)}>
+                  השארה
+                </button>
+              </div>
             </div>
           )}
         </div>
