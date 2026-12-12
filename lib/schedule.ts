@@ -98,6 +98,8 @@ export function dosesForDate(data: HouseholdData, date: string, now: Date): Dose
     if (!med) continue;
     const key = `${date}_${item.id}`;
     const log = logsById.get(key);
+    // Stopped the same day, before anyone marked this dose: it is no longer expected.
+    if (!log && item.end && dateKey(new Date(item.end)) === date) continue;
     let state: DoseState;
     let minutesLeft: number | undefined;
     const diff = now.getTime() - when.getTime();
