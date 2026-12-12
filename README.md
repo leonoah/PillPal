@@ -26,6 +26,14 @@
 
 ההודעות נשלחות מהמספר של המשפחה, דרך שרת קטן (`whatsapp-server/`) שמריץ WhatsApp Web ([whatsapp-web.js](https://github.com/wwebjs/whatsapp-web.js)) ומחובר כ"מכשיר מקושר", כמו ב־LeadsMng. השרת לא יכול לרוץ ב־Vercel (הוא מחזיק דפדפן וחיבור קבוע), אז הוא רץ על שרת קטן, למשל Oracle Cloud Always Free (אפשר על אותו שרת של LeadsMng):
 
+מ־Oracle Cloud Shell (מתקין על השרת `leadsmng` הקיים דרך SSH):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/leonoah/PillPal/main/whatsapp-server/deploy/cloud-shell.sh | bash
+```
+
+או ישירות בטרמינל של שרת Ubuntu:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/leonoah/PillPal/main/whatsapp-server/deploy/setup.sh -o pillpal-wa.sh
 bash pillpal-wa.sh

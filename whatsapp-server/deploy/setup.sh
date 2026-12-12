@@ -14,6 +14,12 @@ DATA_DIR="$HOME/pillpal-data"   # not hidden: snap apps can't write to hidden fo
 SERVICE=pillpal-wa
 PORT=3002
 
+if ! command -v apt-get >/dev/null || [ -n "${OCI_TENANCY:-}" ]; then
+  echo "This script runs on the Ubuntu VM, not here. From Oracle Cloud Shell run instead:"
+  echo "  curl -fsSL https://raw.githubusercontent.com/leonoah/PillPal/main/whatsapp-server/deploy/cloud-shell.sh | bash"
+  exit 1
+fi
+
 say() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 
 say "Installing system packages"
