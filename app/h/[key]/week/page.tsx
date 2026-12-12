@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, History } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo } from "react";
@@ -109,6 +109,9 @@ function Week() {
       )}
       <Link href={`${base}/plan?week=${dateKey(start)}`} className="btn btn-primary mt-6 h-13 w-full text-[17px]">
         עריכת התוכנית לשבוע הזה
+      </Link>
+      <Link href={`${base}/history?w=${dateKey(start)}`} className="btn btn-quiet mt-3 h-12 w-full">
+        <History size={18} /> מה ניתן בפועל
       </Link>
     </main>
   );

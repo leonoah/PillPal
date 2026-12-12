@@ -1,18 +1,27 @@
 "use client";
 
-import { Check, Cloud, HardDrive, Link2, MessageCircle, Plus, Share2, Trash2 } from "lucide-react";
+import { Bell, Check, Cloud, HardDrive, History, Link2, Loader2, MessageCircle, Plus, RefreshCw, Share2, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Loading } from "@/components/Loading";
+import { enablePush, pushState, type PushState } from "@/lib/push";
 import { useDeviceName, useStore } from "@/lib/store";
 import type { Settings } from "@/lib/types";
 
 export default function SettingsPage() {
-  const { data, householdKey, backendKind, saveSettings } = useStore();
+  const { data, householdKey, backendKind, saveSettings, rotateLink } = useStore();
+  const router = useRouter();
+  const [rotate, setRotate] = useState<"idle" | "confirm" | "busy">("idle");
   const [me, setMe] = useDeviceName();
   const [draft, setDraft] = useState<Settings | null>(null);
   const [phone, setPhone] = useState("");
   const [copied, setCopied] = useState(false);
   const [link, setLink] = useState("");
+  const [push, setPush] = useState<PushState | "busy" | null>(null);
+  useEffect(() => {
+    pushState().then(setPush).catch(() => setPush("unsupported"));
+  }, []);
 
   useEffect(() => {
     if (data && !draft) setDraft(data.settings);
@@ -52,6 +61,79 @@ export default function SettingsPage() {
           <button className="btn btn-primary h-12 w-full" onClick={share}>
             {copied ? <Check size={18} /> : <Share2 size={18} />} {copied ? "הלינק הועתק" : "שליחת הלינק"}
           </button>
+          {rotate === "idle" && (
+            <button className="mt-2 w-full py-2 text-[15px] font-medium text-accent" onClick={() => setRotate("confirm")}>
+              <RefreshCw size={15} className="me-1 inline" /> החלפת הלינק
+            </button>
+          )}
+          {rotate !== "idle" && (
+            <div className="mt-3 rounded-2xl bg-[#fff0db] p-3 text-[15px]">
+              <p className="mb-3">
+                הלינק הנוכחי יפסיק לעבוד אצל כולם, וכל הנתונים יעברו ללינק חדש. צריך לשלוח אותו שוב לבני הבית.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button className="btn btn-quiet h-11" disabled={rotate === "busy"} onClick={() => setRotate("idle")}>
+                  ביטול
+                </button>
+                <button
+                  className="btn h-11 bg-late text-white"
+                  disabled={rotate === "busy"}
+                  onClick={async () => {
+                    setRotate("busy");
+                    const key = await rotateLink();
+                    router.replace(`/h/${key}/settings`);
+                  }}
+                >
+                  {rotate === "busy" ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={18} />} להחליף
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Group>
+
+      <Link href={`/h/${householdKey}/history`} className="card mb-6 flex items-center gap-3 p-4">
+        <History size={20} className="text-accent" />
+        <span className="flex-1 text-[16px]">היסטוריה וייצוא PDF</span>
+      </Link>
+
+      <Group title="תזכורות בטלפון הזה">
+        <div className="p-4 text-[15px]">
+          {push === "on" && (
+            <p className="flex items-center gap-2 font-medium text-[#248a3d]">
+              <Check size={18} /> הטלפון הזה מקבל תזכורות
+            </p>
+          )}
+          {(push === "off" || push === "busy") && (
+            <>
+              <p className="mb-3 text-muted">
+                תזכורת בשעת המנה, תזכורת חוזרת כל רבע שעה, והתראה אחרי {draft.parentAlertMinutes} דקות אם לא סומן.
+              </p>
+              <button
+                className="btn btn-primary h-12 w-full"
+                disabled={push === "busy"}
+                onClick={async () => {
+                  setPush("busy");
+                  try {
+                    setPush(await enablePush(householdKey, me));
+                  } catch (e) {
+                    console.error(e);
+                    setPush("off");
+                  }
+                }}
+              >
+                {push === "busy" ? <Loader2 size={18} className="animate-spin" /> : <Bell size={18} />} הפעלת תזכורות
+              </button>
+            </>
+          )}
+          {push === "needs-install" && (
+            <p className="text-muted">
+              באייפון תזכורות עובדות רק מהאפליקציה שעל מסך הבית: בספארי לוחצים על כפתור השיתוף, ואז &quot;הוספה למסך
+              הבית&quot;, ופותחים משם.
+            </p>
+          )}
+          {push === "denied" && <p className="text-muted">ההתראות חסומות לאתר הזה. אפשר לאשר אותן בהגדרות הדפדפן.</p>}
+          {push === "unsupported" && <p className="text-muted">התזכורות עוד לא מחוברות, או שהדפדפן הזה לא תומך בהן.</p>}
         </div>
       </Group>
 

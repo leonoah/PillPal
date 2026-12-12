@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { firebaseConfigured } from "../firebase";
-import { randomId } from "../id";
+import { newHouseholdKey, randomId } from "../id";
 import { effectiveFrom, itemsForWeek, overlaps, type DoseInstance } from "../schedule";
 import type { HouseholdData, LogStatus, Medication, PlanItem, Settings } from "../types";
 import type { Backend } from "./backend";
@@ -31,6 +31,8 @@ interface StoreValue {
   markDose(dose: DoseInstance, status: LogStatus, by: string): Promise<void>;
   undoDose(dose: DoseInstance): Promise<void>;
   saveSettings(settings: Settings): Promise<void>;
+  /** Moves the household to a new random link; the old link stops working. Returns the new key. */
+  rotateLink(): Promise<string>;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -118,6 +120,12 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
         }),
       undoDose: (dose) => backend.deleteLog(dose.key),
       saveSettings: (s) => backend.saveSettings(s),
+      async rotateLink() {
+        const key = newHouseholdKey();
+        await backend.moveTo(key);
+        localStorage.setItem("pillpal:last-household", key);
+        return key;
+      },
     };
   }, [backend, data, householdKey, now]);
 

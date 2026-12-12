@@ -10,4 +10,6 @@ export interface Backend {
   setLog(log: DoseLog): Promise<void>;
   deleteLog(id: string): Promise<void>;
   saveSettings(settings: Settings): Promise<void>;
+  /** Copies everything (including all history) to a new household key, then empties this one. */
+  moveTo(newKey: string): Promise<void>;
 }
