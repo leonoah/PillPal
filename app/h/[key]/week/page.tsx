@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, CircleHelp, History } from "lucide-re
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
-import { EVENT_KINDS, EventCard, sortEvents } from "@/components/Events";
+import { EVENT_KINDS, EventCard, occurrences } from "@/components/Events";
 import { colorOf, CONDITIONS, iconOf } from "@/components/icons";
 import { Loading } from "@/components/Loading";
 import { MedBadge } from "@/components/MedBadge";
@@ -52,7 +52,7 @@ function Week() {
 
   if (!data) return <Loading />;
 
-  const weekEvents = sortEvents((data.events ?? []).filter((e) => e.date >= days[0] && e.date <= days[6]));
+  const weekEvents = occurrences(data.events ?? [], days[0], dateKey(addDays(start, 7)));
   const prevW = dateKey(addDays(start, -7));
   const nextW = dateKey(addDays(start, 7));
 
@@ -93,7 +93,7 @@ function Week() {
                     .filter((e) => e.date === d)
                     .slice(0, 3)
                     .map((e) => (
-                      <span key={e.id} className="h-1.5 w-1.5 rounded-full" style={{ background: EVENT_KINDS[e.kind].hex }} />
+                      <span key={`${e.id}_${e.date}`} className="h-1.5 w-1.5 rounded-full" style={{ background: EVENT_KINDS[e.kind].hex }} />
                     ))}
                 </span>
               </Link>
@@ -111,7 +111,7 @@ function Week() {
       {weekEvents.length > 0 && (
         <section className="mt-5 space-y-2.5">
           {weekEvents.map((ev) => (
-            <EventCard key={ev.id} ev={ev} showDate />
+            <EventCard key={`${ev.id}_${ev.date}`} ev={ev} showDate />
           ))}
         </section>
       )}

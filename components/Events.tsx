@@ -1,9 +1,9 @@
 "use client";
 
-import { CalendarClock, FlaskConical, HeartPulse, MapPin, Plus, Stethoscope, Trash2, type LucideIcon } from "lucide-react";
+import { CalendarClock, FlaskConical, Repeat, HeartPulse, MapPin, Plus, Stethoscope, Trash2, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Sheet } from "./Sheet";
-import { DAY_NAMES, formatShortDate, parseDateKey } from "@/lib/schedule";
+import { addDays, DAY_NAMES, dateKey, formatShortDate, parseDateKey } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
 import type { CareEvent, EventKind } from "@/lib/types";
 
@@ -12,6 +12,31 @@ export const EVENT_KINDS: Record<EventKind, { label: string; Icon: LucideIcon; h
   treatment: { label: "טיפול", Icon: HeartPulse, hex: "#e0245e", soft: "#fde7ee", placeholder: "למשל: עירוי, הקרנה" },
   checkup: { label: "ביקורת", Icon: Stethoscope, hex: "#0e8fa3", soft: "#e0f4f7", placeholder: "למשל: ביקורת אצל ד״ר כהן" },
 };
+
+/**
+ * Every occurrence in [from, to) (date keys), repeating series expanded.
+ * Each occurrence is a copy of its event with `date` set to that day; `id` stays the series id.
+ */
+export function occurrences(events: CareEvent[], from: string, to: string): CareEvent[] {
+  const out: CareEvent[] = [];
+  for (const ev of events) {
+    if (!ev.repeatWeeks) {
+      if (ev.date >= from && ev.date < to) out.push(ev);
+      continue;
+    }
+    const step = 7 * ev.repeatWeeks;
+    const first = parseDateKey(ev.date);
+    const startDiff = Math.round((parseDateKey(from).getTime() - first.getTime()) / 86_400_000);
+    let n = Math.max(0, Math.ceil(startDiff / step));
+    for (;;) {
+      const d = dateKey(addDays(first, n * step));
+      if (d >= to || (ev.repeatUntil && d > ev.repeatUntil)) break;
+      out.push({ ...ev, date: d });
+      n++;
+    }
+  }
+  return sortEvents(out);
+}
 
 export function sortEvents(list: CareEvent[]): CareEvent[] {
   return [...list].sort((a, b) => (a.date + (a.time || "99")).localeCompare(b.date + (b.time || "99")));
@@ -54,6 +79,11 @@ export function EventCard({ ev, showDate, onClick }: { ev: CareEvent; showDate?:
               <CalendarClock size={15} /> {when}
             </span>
           )}
+          {ev.repeatWeeks && (
+            <span className="inline-flex items-center gap-1">
+              <Repeat size={15} /> {ev.repeatWeeks === 1 ? "כל שבוע" : "כל שבועיים"}
+            </span>
+          )}
           {ev.place && (
             <span className="inline-flex items-center gap-1">
               <MapPin size={15} /> {ev.place}
@@ -73,11 +103,15 @@ export function EventSheet({
   open,
   event,
   defaultDate,
+  occurrenceDate,
   onClose,
 }: {
   open: boolean;
+  /** The series (as stored), not an occurrence copy. */
   event: CareEvent | null;
   defaultDate: string;
+  /** The day it was opened from, for "stop from this day on". */
+  occurrenceDate?: string;
   onClose: () => void;
 }) {
   const { saveEvent, deleteEvent } = useStore();
@@ -128,6 +162,40 @@ export function EventSheet({
           <input type="time" className={field} value={d.time} onChange={(e) => setD({ ...d, time: e.target.value })} />
         </label>
       </div>
+      <div className="mb-3">
+        <span className="mb-1 block text-sm font-semibold text-muted">חוזר</span>
+        <div className="grid grid-cols-3 gap-2">
+          {([
+            [undefined, "פעם אחת"],
+            [1, "כל שבוע"],
+            [2, "כל שבועיים"],
+          ] as const).map(([w, label]) => {
+            const on = (d.repeatWeeks ?? undefined) === w;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setD({ ...d, repeatWeeks: w, repeatUntil: w ? d.repeatUntil : undefined })}
+                className={`h-11 rounded-xl text-[15px] font-semibold ${on ? "bg-ink text-white" : "bg-canvas"}`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        {d.repeatWeeks && (
+          <label className="mt-2 block">
+            <span className="mb-1 block text-sm text-muted">עד תאריך (לא חובה, אחרת בלי סוף)</span>
+            <input
+              type="date"
+              className={field}
+              min={d.date}
+              value={d.repeatUntil ?? ""}
+              onChange={(e) => setD({ ...d, repeatUntil: e.target.value || undefined })}
+            />
+          </label>
+        )}
+      </div>
       <label className="mb-3 block">
         <span className="mb-1 block text-sm font-semibold text-muted">איפה (לא חובה)</span>
         <input className={field} value={d.place ?? ""} placeholder="למשל: שניידר, מכון דימות" onChange={(e) => setD({ ...d, place: e.target.value || undefined })} />
@@ -171,9 +239,22 @@ export function EventSheet({
             </button>
           </div>
         ) : (
-          <button className="btn mt-3 h-11 w-full text-[#d70015]" onClick={() => setConfirm(true)}>
-            <Trash2 size={16} /> מחיקה מהיומן
-          </button>
+          <>
+            {event.repeatWeeks && occurrenceDate && occurrenceDate > event.date && (
+              <button
+                className="btn btn-quiet mt-3 h-11 w-full"
+                onClick={async () => {
+                  await saveEvent({ ...event, repeatUntil: dateKey(addDays(parseDateKey(occurrenceDate), -1)) });
+                  onClose();
+                }}
+              >
+                להפסיק את החזרה מ־{formatShortDate(parseDateKey(occurrenceDate))} והלאה
+              </button>
+            )}
+            <button className="btn mt-3 h-11 w-full text-[#d70015]" onClick={() => setConfirm(true)}>
+              <Trash2 size={16} /> {event.repeatWeeks ? "מחיקת כל המופעים" : "מחיקה מהיומן"}
+            </button>
+          </>
         ))}
     </Sheet>
   );

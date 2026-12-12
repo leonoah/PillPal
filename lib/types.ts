@@ -81,6 +81,10 @@ export interface CareEvent {
   time: string; // "HH:MM", or "" when only the day is known
   place?: string;
   note?: string;
+  /** 1 = every week, 2 = every two weeks, from `date` on. Missing = once. */
+  repeatWeeks?: 1 | 2;
+  /** Last day of a repeating series (YYYY-MM-DD, inclusive). Missing = no end. */
+  repeatUntil?: string;
   createdAt: string;
 }
 

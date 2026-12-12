@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { DoseCard } from "@/components/DoseCard";
-import { EventCard, EventSheet, sortEvents } from "@/components/Events";
+import { EventCard, EventSheet, occurrences } from "@/components/Events";
 import { DoseSheet } from "@/components/DoseSheet";
 import { Loading } from "@/components/Loading";
 import {
@@ -37,7 +37,7 @@ function Today() {
   const day = parseDateKey(date);
   const isToday = date === today;
   const open = doses.find((d) => d.key === openKey) ?? null;
-  const dayEvents = sortEvents((data.events ?? []).filter((e) => e.date === date));
+  const dayEvents = occurrences(data.events ?? [], date, dateKey(addDays(day, 1)));
   const prev = dateKey(addDays(day, -1));
   const next = dateKey(addDays(day, 1));
 
@@ -82,7 +82,7 @@ function Today() {
       {dayEvents.length > 0 && (
         <section className="mb-6 space-y-2.5">
           {dayEvents.map((ev) => (
-            <EventCard key={ev.id} ev={ev} onClick={() => setOpenEvent(ev.id)} />
+            <EventCard key={`${ev.id}_${ev.date}`} ev={ev} onClick={() => setOpenEvent(ev.id)} />
           ))}
         </section>
       )}
@@ -125,6 +125,7 @@ function Today() {
         open={openEvent !== null}
         event={data.events.find((e) => e.id === openEvent) ?? null}
         defaultDate={date}
+        occurrenceDate={date}
         onClose={() => setOpenEvent(null)}
       />
     </main>

@@ -4,7 +4,7 @@ import { Copy, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
-import { EventCard, EventSheet, sortEvents } from "@/components/Events";
+import { EventCard, EventSheet, occurrences } from "@/components/Events";
 import { ItemSheet } from "@/components/ItemSheet";
 import { Loading } from "@/components/Loading";
 import { QuickPlanner } from "@/components/QuickPlanner";
@@ -34,6 +34,7 @@ function Plan() {
   const [copyOpen, setCopyOpen] = useState(false);
   const itemId = params.get("item");
   const [eventOpen, setEventOpen] = useState<string | null>(null); // event id, or "new"
+  const [eventDay, setEventDay] = useState<string | undefined>(undefined);
 
   // In a current or future week, show only what is still planned (stopped doses disappear).
   const weekItems = useMemo(() => {
@@ -61,7 +62,7 @@ function Plan() {
   ];
   const isPast = addDays(start, 7).getTime() <= now.getTime();
   const endKey = dateKey(addDays(start, 7));
-  const weekEvents = sortEvents((data.events ?? []).filter((e) => e.date >= startKey && e.date < endKey));
+  const weekEvents = occurrences(data.events ?? [], startKey, endKey);
   const todayKey = dateKey(now);
   const defaultEventDate = todayKey >= startKey && todayKey < endKey ? todayKey : startKey;
 
@@ -124,7 +125,15 @@ function Plan() {
         <h2 className="mb-3 px-1 text-[20px] font-bold">בדיקות, טיפולים וביקורות</h2>
         <div className="space-y-2.5">
           {weekEvents.map((ev) => (
-            <EventCard key={ev.id} ev={ev} showDate onClick={() => setEventOpen(ev.id)} />
+            <EventCard
+              key={`${ev.id}_${ev.date}`}
+              ev={ev}
+              showDate
+              onClick={() => {
+                setEventDay(ev.date);
+                setEventOpen(ev.id);
+              }}
+            />
           ))}
           {weekEvents.length === 0 && (
             <p className="px-1 text-sm text-muted">אין בשבוע הזה. מוסיפים כאן בדיקה, טיפול או ביקורת שנקבעו.</p>
@@ -157,6 +166,7 @@ function Plan() {
         open={eventOpen !== null}
         event={eventOpen && eventOpen !== "new" ? data.events.find((e) => e.id === eventOpen) ?? null : null}
         defaultDate={defaultEventDate}
+        occurrenceDate={eventOpen !== "new" ? eventDay : undefined}
         onClose={() => setEventOpen(null)}
       />
 
