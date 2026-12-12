@@ -2,13 +2,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adminDb, adminMessaging } from "@/lib/firebaseAdmin";
 import { dueReminders, israelClock } from "@/lib/reminders";
 import { addDays, dateKey } from "@/lib/schedule";
+import { sendWhatsApp, whatsappConfigured } from "@/lib/whatsapp";
 import { DEFAULT_SETTINGS, type DoseLog, type HouseholdData, type Medication, type PlanItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Called every few minutes by an external scheduler (Vercel Hobby cron runs only once a day).
- * Sends push reminders for doses that are due and not yet marked.
+ * Sends push reminders for doses that are due and not yet marked, and WhatsApp messages
+ * to the household's numbers when a dose is still unmarked (or at every dose, if chosen).
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -26,7 +28,17 @@ export async function GET(req: NextRequest) {
     byHousehold.get(key)!.push({ id: d.id, token: d.get("token") });
   }
 
+  // Households with WhatsApp numbers get checked even if no phone enabled push.
+  if (whatsappConfigured()) {
+    const roots = await db.collection("households").get();
+    for (const r of roots.docs) {
+      const numbers = (r.get("settings.whatsappNumbers") as string[] | undefined) ?? [];
+      if (numbers.length && !byHousehold.has(r.id)) byHousehold.set(r.id, []);
+    }
+  }
+
   let sentCount = 0;
+  let waCount = 0;
   for (const [key, tokens] of byHousehold) {
     const root = db.collection("households").doc(key);
     const [rootSnap, meds, items, logs, notified] = await Promise.all([
@@ -46,6 +58,21 @@ export async function GET(req: NextRequest) {
     const link = `${req.nextUrl.origin}/h/${key}`;
 
     for (const r of dueReminders(data, sent)) {
+      const wantsWhatsApp =
+        r.stage === data.settings.parentAlertMinutes || (r.stage === 0 && data.settings.whatsappEveryDose);
+      if (wantsWhatsApp && whatsappConfigured()) {
+        for (const phone of data.settings.whatsappNumbers) {
+          const ok = await sendWhatsApp(phone, `${r.title}\n${r.body}\n${link}`);
+          if (ok.ok) waCount++;
+        }
+      }
+      if (!tokens.length) {
+        await root
+          .collection("notified")
+          .doc(r.doseKey)
+          .set({ date: today, stages: [...(sent[r.doseKey] ?? []), r.stage], expires: dateKey(addDays(now, 7)) });
+        continue;
+      }
       const res = await adminMessaging().sendEachForMulticast({
         tokens: tokens.map((t) => t.token),
         data: { title: r.title, body: r.body, tag: r.doseKey, link, urgent: r.urgent ? "1" : "0" },
@@ -65,5 +92,5 @@ export async function GET(req: NextRequest) {
         .set({ date: today, stages: [...(sent[r.doseKey] ?? []), r.stage], expires: dateKey(addDays(now, 7)) });
     }
   }
-  return NextResponse.json({ households: byHousehold.size, sent: sentCount, at: now.toISOString() });
+  return NextResponse.json({ households: byHousehold.size, sent: sentCount, whatsapp: waCount, at: now.toISOString() });
 }

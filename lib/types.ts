@@ -57,6 +57,8 @@ export interface DoseLog {
 export interface Settings {
   childName: string;
   whatsappNumbers: string[];
+  /** Also send WhatsApp when each dose is due, not only when it is still unmarked after parentAlertMinutes. */
+  whatsappEveryDose?: boolean;
   parentAlertMinutes: number;
   lateWindowHours: number;
 }

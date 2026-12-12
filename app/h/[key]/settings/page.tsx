@@ -23,6 +23,7 @@ export default function SettingsPage() {
   const [push, setPush] = useState<PushState | "busy" | null>(null);
   const account = useAccount();
   const [authError, setAuthError] = useState("");
+  const [wa, setWa] = useState<string>("");
   useEffect(() => {
     pushState().then(setPush).catch(() => setPush("unsupported"));
   }, []);
@@ -210,7 +211,7 @@ export default function SettingsPage() {
         <div className="p-4">
           <p className="mb-3 flex items-start gap-2 text-[15px] text-muted">
             <MessageCircle size={18} className="mt-0.5 shrink-0" />
-            המספרים שיקבלו תזכורות. השליחה עצמה תחובר בשלב הבא.
+            המספרים שיקבלו הודעה מהמספר שלך כשמנה לא סומנה אחרי {draft.parentAlertMinutes} דקות.
           </p>
           <ul className="mb-3 space-y-2">
             {draft.whatsappNumbers.map((n) => (
@@ -245,6 +246,39 @@ export default function SettingsPage() {
               <Plus size={18} /> הוספה
             </button>
           </div>
+          <label className="mt-4 flex items-center justify-between gap-3 text-[15px]">
+            <span>לשלוח גם בזמן של כל מנה</span>
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-[var(--color-accent)]"
+              checked={!!draft.whatsappEveryDose}
+              onChange={(e) => setDraft({ ...draft, whatsappEveryDose: e.target.checked })}
+            />
+          </label>
+          {data.settings.whatsappNumbers.length > 0 && (
+            <button
+              className="btn btn-quiet mt-3 h-11 w-full disabled:opacity-40"
+              disabled={wa === "busy"}
+              onClick={async () => {
+                setWa("busy");
+                const res = await fetch("/api/whatsapp/test", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ key: householdKey }),
+                }).catch(() => null);
+                const body = (await res?.json().catch(() => null)) as { results?: { ok: boolean }[]; error?: string } | null;
+                if (!res || !body) setWa("נכשל: אין חיבור");
+                else if (body.error === "not-configured") setWa("עוד לא חובר חשבון וואטסאפ בשרת");
+                else if (body.results) {
+                  const ok = body.results.filter((r) => r.ok).length;
+                  setWa(ok === body.results.length ? "נשלח ✓" : `נשלחו ${ok} מתוך ${body.results.length}`);
+                } else setWa("נכשל");
+              }}
+            >
+              {wa === "busy" ? <Loader2 size={18} className="animate-spin" /> : <MessageCircle size={18} />} שליחת הודעת בדיקה
+            </button>
+          )}
+          {wa && wa !== "busy" && <p className="mt-2 text-center text-sm text-muted">{wa}</p>}
         </div>
       </Group>
 
