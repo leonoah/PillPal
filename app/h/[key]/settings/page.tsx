@@ -4,7 +4,9 @@ import { Bell, Check, Cloud, HardDrive, History, Link2, Loader2, MessageCircle, 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { GoogleMark } from "@/components/GoogleMark";
 import { Loading } from "@/components/Loading";
+import { moveHousehold, signInWithGoogle, signOut, useAccount } from "@/lib/account";
 import { enablePush, pushState, type PushState } from "@/lib/push";
 import { useDeviceName, useStore } from "@/lib/store";
 import type { Settings } from "@/lib/types";
@@ -19,6 +21,8 @@ export default function SettingsPage() {
   const [copied, setCopied] = useState(false);
   const [link, setLink] = useState("");
   const [push, setPush] = useState<PushState | "busy" | null>(null);
+  const account = useAccount();
+  const [authError, setAuthError] = useState("");
   useEffect(() => {
     pushState().then(setPush).catch(() => setPush("unsupported"));
   }, []);
@@ -81,6 +85,7 @@ export default function SettingsPage() {
                   onClick={async () => {
                     setRotate("busy");
                     const key = await rotateLink();
+                    if (account.user) await moveHousehold(account.user, householdKey, key).catch(() => {});
                     router.replace(`/h/${key}/settings`);
                   }}
                 >
@@ -91,6 +96,43 @@ export default function SettingsPage() {
           )}
         </div>
       </Group>
+
+      {account.enabled && account.ready && (
+        <Group title="חשבון">
+          {account.user ? (
+            <div className="flex items-center gap-3 p-4">
+              <GoogleMark />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[16px] font-semibold">{account.user.displayName ?? account.user.email}</div>
+                <div className="truncate text-sm text-muted" dir="ltr">{account.user.email}</div>
+              </div>
+              <button className="btn btn-quiet h-9 px-3 text-sm" onClick={() => signOut()}>
+                יציאה
+              </button>
+            </div>
+          ) : (
+            <div className="p-4">
+              <p className="mb-3 text-[15px] text-muted">
+                אחרי כניסה, המשפחה נשמרת בחשבון, ובכל טלפון או אייקון חדש מספיק להיכנס עם Google. עמית ממשיכה עם הלינק.
+              </p>
+              <button
+                className="btn h-12 w-full bg-canvas"
+                onClick={async () => {
+                  setAuthError("");
+                  try {
+                    await signInWithGoogle();
+                  } catch {
+                    setAuthError("הכניסה לא הצליחה. אפשר לנסות שוב.");
+                  }
+                }}
+              >
+                <GoogleMark /> כניסה עם Google
+              </button>
+              {authError && <p className="mt-2 text-sm text-[#d70015]">{authError}</p>}
+            </div>
+          )}
+        </Group>
+      )}
 
       <Link href={`/h/${householdKey}/history`} className="card mb-6 flex items-center gap-3 p-4">
         <History size={20} className="text-accent" />

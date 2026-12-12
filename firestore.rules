@@ -6,6 +6,11 @@ rules_version = '2';
 // database; it can only be known from the link.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Optional Google sign-in: each parent sees only their own list of household keys.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
     match /households/{key} {
       allow get, create, update: if key.size() >= 20;
       // 'notified' (which reminders went out) is written only by the server.

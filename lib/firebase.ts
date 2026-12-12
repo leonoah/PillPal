@@ -11,6 +11,13 @@ const config = {
 
 export const firebaseConfigured = Boolean(config.apiKey && config.projectId);
 
+/** On the real site, sign-in goes through our own domain (see the rewrite in next.config.ts). */
+function authDomain(): string | undefined {
+  if (typeof window === "undefined") return config.authDomain;
+  const host = window.location.host;
+  return /^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? config.authDomain : host;
+}
+
 export function firebaseApp(): FirebaseApp {
-  return getApps().length ? getApp() : initializeApp(config);
+  return getApps().length ? getApp() : initializeApp({ ...config, authDomain: authDomain() });
 }
