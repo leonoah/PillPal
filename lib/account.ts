@@ -48,20 +48,52 @@ export function signOut(): Promise<void> {
 
 const userDoc = (uid: string) => doc(getFirestore(firebaseApp()), "users", uid);
 
-export async function accountHouseholds(uid: string): Promise<string[]> {
-  const snap = await getDoc(userDoc(uid));
-  return (snap.data()?.households as string[] | undefined) ?? [];
+export interface AccountInfo {
+  households: string[];
+  /** The family every device of this account opens. */
+  primary: string | null;
 }
 
-export async function linkHousehold(user: User, key: string): Promise<void> {
+export async function accountInfo(uid: string): Promise<AccountInfo> {
+  const d = (await getDoc(userDoc(uid))).data();
+  const households = (d?.households as string[] | undefined) ?? [];
+  const primary = (d?.primary as string | undefined) ?? (households.length === 1 ? households[0] : null);
+  return { households, primary };
+}
+
+/** The household to open for this account, if it has one. */
+export async function accountHome(uid: string): Promise<string | null> {
+  const { households, primary } = await accountInfo(uid);
+  return primary ?? households.at(-1) ?? null;
+}
+
+/** Remembers a household in the account. The first one becomes the account's family. */
+export async function linkHousehold(user: User, key: string): Promise<AccountInfo> {
+  const info = await accountInfo(user.uid);
+  const primary = info.primary ?? (info.households.length === 0 ? key : null);
   await setDoc(
     userDoc(user.uid),
-    { households: arrayUnion(key), email: user.email ?? null, name: user.displayName ?? null },
+    {
+      households: arrayUnion(key),
+      email: user.email ?? null,
+      name: user.displayName ?? null,
+      ...(primary ? { primary } : {}),
+    },
     { merge: true },
   );
+  return { households: [...new Set([...info.households, key])], primary };
+}
+
+export async function setPrimary(user: User, key: string): Promise<void> {
+  await setDoc(userDoc(user.uid), { households: arrayUnion(key), primary: key }, { merge: true });
 }
 
 export async function moveHousehold(user: User, from: string, to: string): Promise<void> {
-  await setDoc(userDoc(user.uid), { households: arrayRemove(from) }, { merge: true });
-  await linkHousehold(user, to);
+  const info = await accountInfo(user.uid);
+  await setDoc(
+    userDoc(user.uid),
+    { households: arrayRemove(from), ...(info.primary === from ? { primary: to } : {}) },
+    { merge: true },
+  );
+  await setDoc(userDoc(user.uid), { households: arrayUnion(to) }, { merge: true });
 }

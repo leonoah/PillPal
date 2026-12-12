@@ -33,7 +33,14 @@ function Plan() {
   const [copyOpen, setCopyOpen] = useState(false);
   const itemId = params.get("item");
 
-  const weekItems = useMemo(() => (data ? itemsForWeek(data.items, start) : []), [data, startKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // In a current or future week, show only what is still planned (stopped doses disappear).
+  const weekItems = useMemo(() => {
+    if (!data) return [];
+    const all = itemsForWeek(data.items, start);
+    if (addDays(start, 7).getTime() <= now.getTime()) return all;
+    const nowIso = new Date().toISOString();
+    return all.filter((it) => !it.end || it.end > nowIso);
+  }, [data, startKey, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const pastWeeks = useMemo(() => (data ? weeksWithPlans(data.items, start) : []), [data, startKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <Loading />;

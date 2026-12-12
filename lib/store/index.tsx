@@ -60,6 +60,14 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
 
   const value = useMemo<StoreValue>(() => {
     const items = () => data?.items ?? [];
+    // An item nobody marked yet can simply be deleted; one with marked doses is ended, to keep the history.
+    const logged = new Set((data?.logs ?? []).map((l) => l.itemId));
+    // Only when the change starts now; a change from next week must leave this week as it is.
+    const isNow = (atIso: string) => new Date(atIso).getTime() <= Date.now() + 5_000;
+    const endOrDelete = (it: PlanItem, atIso: string, upserts: PlanItem[], deletes: string[]) => {
+      if (it.start >= atIso || (isNow(atIso) && !logged.has(it.id))) deletes.push(it.id);
+      else upserts.push({ ...it, end: atIso });
+    };
     return {
       householdKey,
       backendKind: backend.kind,
@@ -84,7 +92,8 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
       },
       async changeItem(item, patch, from) {
         const nowIso = effectiveFrom(from ?? new Date(0), new Date()).toISOString();
-        if (item.start >= nowIso) {
+        // No dose of it was marked yet: just edit it. Otherwise keep the old version for the history.
+        if (item.start >= nowIso || (isNow(nowIso) && !logged.has(item.id))) {
           await backend.writeItems([{ ...item, ...patch }]);
           return;
         }
@@ -97,8 +106,7 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
         const deletes: string[] = [];
         for (const it of items()) {
           if (it.medId !== med.id || (it.end && it.end <= nowIso)) continue;
-          if (it.start >= nowIso) deletes.push(it.id);
-          else upserts.push({ ...it, end: nowIso });
+          endOrDelete(it, nowIso, upserts, deletes);
         }
         await backend.writeItems(upserts, deletes);
         await backend.upsertMed({ ...med, archived: true });
@@ -106,8 +114,10 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
       deleteItem: (item) => backend.writeItems([], [item.id]),
       async stopItem(item, from) {
         const nowIso = effectiveFrom(from ?? new Date(0), new Date()).toISOString();
-        if (item.start >= nowIso) await backend.writeItems([], [item.id]);
-        else await backend.writeItems([{ ...item, end: nowIso }]);
+        const upserts: PlanItem[] = [];
+        const deletes: string[] = [];
+        endOrDelete(item, nowIso, upserts, deletes);
+        await backend.writeItems(upserts, deletes);
       },
       async copyWeek(sourceWeek, targetWeek) {
         const eff = effectiveFrom(targetWeek, new Date());
@@ -116,8 +126,7 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
         const deletes: string[] = [];
         for (const it of items()) {
           if (!overlaps(it, eff, new Date(8640000000000000))) continue;
-          if (it.start >= effIso) deletes.push(it.id);
-          else upserts.push({ ...it, end: effIso });
+          endOrDelete(it, effIso, upserts, deletes);
         }
         if (sourceWeek) {
           for (const it of itemsForWeek(items(), sourceWeek)) {

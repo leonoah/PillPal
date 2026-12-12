@@ -4,6 +4,7 @@ import { Bell, Check, Cloud, HardDrive, History, Link2, Loader2, MessageCircle, 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AccountFamilies } from "@/components/AccountFamilies";
 import { GoogleMark } from "@/components/GoogleMark";
 import { Loading } from "@/components/Loading";
 import { moveHousehold, signInWithGoogle, signOut, useAccount } from "@/lib/account";
@@ -111,7 +112,9 @@ export default function SettingsPage() {
                 יציאה
               </button>
             </div>
-          ) : (
+          ) : null}
+          {account.user && <AccountFamilies user={account.user} current={householdKey} />}
+          {account.user ? null : (
             <div className="p-4">
               <p className="mb-3 text-[15px] text-muted">
                 אחרי כניסה, המשפחה נשמרת בחשבון, ובכל טלפון או אייקון חדש מספיק להיכנס עם Google. עמית ממשיכה עם הלינק.

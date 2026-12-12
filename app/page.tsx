@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, Pill } from "lucide-react";
-import { accountHouseholds, linkHousehold, signInWithGoogle, useAccount } from "@/lib/account";
+import { accountHome, linkHousehold, signInWithGoogle, useAccount } from "@/lib/account";
 import { GoogleMark } from "@/components/GoogleMark";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -17,6 +17,7 @@ export default function Home() {
   const linkKey = link.match(/\/h\/([A-Za-z0-9_-]{8,})/)?.[1] ?? null;
 
   useEffect(() => {
+    // The household shell sends a signed-in device on to the account's family, so the last one is fine here.
     const last = localStorage.getItem("pillpal:last-household");
     if (last) router.replace(`/h/${last}`);
     else setChecked(true);
@@ -27,10 +28,10 @@ export default function Home() {
     if (!checked || !user) return;
     let live = true;
     setBusy(true);
-    accountHouseholds(user.uid)
-      .then((keys) => {
+    accountHome(user.uid)
+      .then((home) => {
         if (!live) return;
-        if (keys.length) router.replace(`/h/${keys[keys.length - 1]}`);
+        if (home) router.replace(`/h/${home}`);
         else setBusy(false);
       })
       .catch(() => live && setBusy(false));
