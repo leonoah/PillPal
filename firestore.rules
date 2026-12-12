@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Access model (decided with the family): whoever has the link can read and mark doses,
+// with no password. The link holds a 24-character random household key, so the key is
+// the secret. Listing households is denied, so a key cannot be discovered from the
+// database; it can only be known from the link.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /households/{key} {
+      allow get, create, update: if key.size() >= 20;
+      allow list, delete: if false;
+
+      match /{collection}/{docId} {
+        allow read, write: if key.size() >= 20
+          && collection in ['meds', 'items', 'logs'];
+      }
+    }
+  }
+}

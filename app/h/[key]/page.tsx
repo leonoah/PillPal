@@ -1,0 +1,115 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, Smile } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { DoseCard } from "@/components/DoseCard";
+import { DoseSheet } from "@/components/DoseSheet";
+import { Loading } from "@/components/Loading";
+import {
+  addDays, dateKey, dosesForDate, formatLongDate, groupByTime, parseDateKey, partOfDay,
+} from "@/lib/schedule";
+import { useStore } from "@/lib/store";
+
+export default function TodayPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Today />
+    </Suspense>
+  );
+}
+
+function Today() {
+  const { data, now, householdKey } = useStore();
+  const params = useSearchParams();
+  const today = dateKey(now);
+  const date = params.get("d") ?? today;
+  const [openKey, setOpenKey] = useState<string | null>(null);
+
+  const doses = useMemo(() => (data ? dosesForDate(data, date, now) : []), [data, date, now]);
+  if (!data) return <Loading />;
+
+  const base = `/h/${householdKey}`;
+  const given = doses.filter((d) => d.state === "given").length;
+  const day = parseDateKey(date);
+  const isToday = date === today;
+  const open = doses.find((d) => d.key === openKey) ?? null;
+  const prev = dateKey(addDays(day, -1));
+  const next = dateKey(addDays(day, 1));
+
+  return (
+    <main className="px-5 pt-[max(env(safe-area-inset-top),1.25rem)]">
+      <header className="mb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1">
+            <Link href={`${base}?d=${prev}`} className="btn btn-quiet h-9 w-9" aria-label="יום קודם">
+              <ChevronRight size={20} />
+            </Link>
+            <Link href={`${base}?d=${next}`} className="btn btn-quiet h-9 w-9" aria-label="יום הבא">
+              <ChevronLeft size={20} />
+            </Link>
+            {!isToday && (
+              <Link href={base} className="btn btn-quiet h-9 px-4 text-sm">
+                היום
+              </Link>
+            )}
+          </div>
+          <Link href={`${base}/amit`} className="btn h-10 bg-[#ffcc00] px-4 text-[15px] text-ink">
+            <Smile size={20} /> מצב {data.settings.childName}
+          </Link>
+        </div>
+        <p className="mt-5 text-[15px] font-semibold text-muted">{isToday ? "היום" : ""}</p>
+        <h1 className="text-[34px] font-extrabold leading-tight tracking-tight">{formatLongDate(day)}</h1>
+        {doses.length > 0 && (
+          <div className="mt-4">
+            <div className="h-2.5 overflow-hidden rounded-full bg-line">
+              <div
+                className="h-full rounded-full bg-ok transition-all duration-500"
+                style={{ width: `${(given / doses.length) * 100}%` }}
+              />
+            </div>
+            <p className="mt-2 text-[15px] text-muted">
+              {given === doses.length ? "כל התרופות ניתנו 🎉" : `${given} מתוך ${doses.length} ניתנו`}
+            </p>
+          </div>
+        )}
+      </header>
+
+      {doses.length === 0 ? (
+        <div className="card p-8 text-center">
+          <p className="text-lg font-semibold">אין תרופות ביום הזה</p>
+          {data.items.length === 0 && (
+            <>
+              <p className="mt-2 text-muted">מתחילים בתכנון השבוע עם האחות.</p>
+              <Link href={`${base}/plan`} className="btn btn-primary mt-5 h-12 px-6">
+                לתכנון השבוע
+              </Link>
+            </>
+          )}
+        </div>
+      ) : (
+        <ol className="relative space-y-6">
+          {groupByTime(doses).map(({ time, doses }) => {
+            const part = partOfDay(time);
+            return (
+              <li key={time} className="flex gap-3">
+                <div className="flex w-14 shrink-0 flex-col items-center pt-2">
+                  <span className="text-[17px] font-bold tabular-nums">{time}</span>
+                  <span className="text-xs text-muted">{part.label}</span>
+                  <span className="mt-2 w-0.5 flex-1 rounded-full bg-line" />
+                </div>
+                <div className="flex-1 space-y-2.5">
+                  {doses.map((d) => (
+                    <DoseCard key={d.key} dose={d} onClick={() => setOpenKey(d.key)} />
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <DoseSheet dose={open} onClose={() => setOpenKey(null)} />
+    </main>
+  );
+}

@@ -1,0 +1,144 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { firebaseConfigured } from "../firebase";
+import { randomId } from "../id";
+import { effectiveFrom, itemsForWeek, overlaps, type DoseInstance } from "../schedule";
+import type { HouseholdData, LogStatus, Medication, PlanItem, Settings } from "../types";
+import type { Backend } from "./backend";
+import { firestoreBackend } from "./firestore";
+import { localBackend } from "./local";
+
+export interface NewTime {
+  time: string;
+  dose: string;
+}
+
+interface StoreValue {
+  householdKey: string;
+  backendKind: Backend["kind"];
+  data: HouseholdData | null;
+  now: Date;
+  saveMed(med: Medication): Promise<void>;
+  /** Adds a schedule for a medication, in force from `from` (never earlier than today). */
+  addSchedule(medId: string, times: NewTime[], days: number[], from: Date): Promise<void>;
+  /** Changes an item from `from` (never earlier than now); past doses keep the old version. */
+  changeItem(item: PlanItem, patch: Partial<Pick<PlanItem, "dose" | "time" | "days">>, from?: Date): Promise<void>;
+  /** Stops an item from `from` (never earlier than now). */
+  stopItem(item: PlanItem, from?: Date): Promise<void>;
+  /** Replaces the plan from `targetWeek` on with a copy of `sourceWeek` (or nothing). */
+  copyWeek(sourceWeek: Date | null, targetWeek: Date): Promise<void>;
+  markDose(dose: DoseInstance, status: LogStatus, by: string): Promise<void>;
+  undoDose(dose: DoseInstance): Promise<void>;
+  saveSettings(settings: Settings): Promise<void>;
+}
+
+const StoreContext = createContext<StoreValue | null>(null);
+
+export function StoreProvider({ householdKey, children }: { householdKey: string; children: ReactNode }) {
+  const backend = useMemo<Backend>(
+    () => (firebaseConfigured ? firestoreBackend(householdKey) : localBackend(householdKey)),
+    [householdKey],
+  );
+  const [data, setData] = useState<HouseholdData | null>(null);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => backend.subscribe(setData), [backend]);
+  useEffect(() => {
+    localStorage.setItem("pillpal:last-household", householdKey);
+  }, [householdKey]);
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const value = useMemo<StoreValue>(() => {
+    const items = () => data?.items ?? [];
+    return {
+      householdKey,
+      backendKind: backend.kind,
+      data,
+      now,
+      saveMed: (med) => backend.upsertMed(med),
+      async addSchedule(medId, times, days, from) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const start = from.getTime() > today.getTime() ? from : today;
+        const created: PlanItem[] = times.map((t) => ({
+          id: randomId(),
+          medId,
+          time: t.time,
+          dose: t.dose,
+          days: [...days].sort((a, b) => a - b),
+          start: start.toISOString(),
+          end: null,
+        }));
+        await backend.writeItems(created);
+      },
+      async changeItem(item, patch, from) {
+        const nowIso = effectiveFrom(from ?? new Date(0), new Date()).toISOString();
+        if (item.start >= nowIso) {
+          await backend.writeItems([{ ...item, ...patch }]);
+          return;
+        }
+        const next: PlanItem = { ...item, ...patch, id: randomId(), start: nowIso, end: item.end };
+        await backend.writeItems([{ ...item, end: nowIso }, next]);
+      },
+      async stopItem(item, from) {
+        const nowIso = effectiveFrom(from ?? new Date(0), new Date()).toISOString();
+        if (item.start >= nowIso) await backend.writeItems([], [item.id]);
+        else await backend.writeItems([{ ...item, end: nowIso }]);
+      },
+      async copyWeek(sourceWeek, targetWeek) {
+        const eff = effectiveFrom(targetWeek, new Date());
+        const effIso = eff.toISOString();
+        const upserts: PlanItem[] = [];
+        const deletes: string[] = [];
+        for (const it of items()) {
+          if (!overlaps(it, eff, new Date(8640000000000000))) continue;
+          if (it.start >= effIso) deletes.push(it.id);
+          else upserts.push({ ...it, end: effIso });
+        }
+        if (sourceWeek) {
+          for (const it of itemsForWeek(items(), sourceWeek)) {
+            upserts.push({ ...it, id: randomId(), start: effIso, end: null });
+          }
+        }
+        await backend.writeItems(upserts, deletes);
+      },
+      markDose: (dose, status, by) =>
+        backend.setLog({
+          id: dose.key,
+          date: dose.date,
+          itemId: dose.item.id,
+          medId: dose.med.id,
+          status,
+          by,
+          at: new Date().toISOString(),
+        }),
+      undoDose: (dose) => backend.deleteLog(dose.key),
+      saveSettings: (s) => backend.saveSettings(s),
+    };
+  }, [backend, data, householdKey, now]);
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore(): StoreValue {
+  const v = useContext(StoreContext);
+  if (!v) throw new Error("useStore outside StoreProvider");
+  return v;
+}
+
+/** Name used when this device marks a dose ("אבא", "אמא"...). */
+export function useDeviceName(): [string, (n: string) => void] {
+  const [name, setName] = useState("");
+  useEffect(() => setName(localStorage.getItem("pillpal:me") ?? ""), []);
+  return [
+    name,
+    (n: string) => {
+      localStorage.setItem("pillpal:me", n);
+      setName(n);
+    },
+  ];
+}
