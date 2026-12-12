@@ -6,3 +6,9 @@ out
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+
+# WhatsApp server
+whatsapp-server/node_modules
+whatsapp-server/.env
+whatsapp-server/.wwebjs_auth
+whatsapp-server/.wwebjs_cache

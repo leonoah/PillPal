@@ -22,9 +22,18 @@
 
 באייפון התזכורות עובדות רק כשהאתר מותקן במסך הבית (iOS 16.4 ומעלה).
 
-## עוד לא נבנה
+## וואטסאפ מהמספר שלך
 
-שליחה לוואטסאפ.
+ההודעות נשלחות מהמספר של המשפחה, דרך שרת קטן (`whatsapp-server/`) שמריץ WhatsApp Web ([whatsapp-web.js](https://github.com/wwebjs/whatsapp-web.js)) ומחובר כ"מכשיר מקושר", כמו ב־LeadsMng. השרת לא יכול לרוץ ב־Vercel (הוא מחזיק דפדפן וחיבור קבוע), אז הוא רץ על שרת קטן, למשל Oracle Cloud Always Free (אפשר על אותו שרת של LeadsMng):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/leonoah/PillPal/main/whatsapp-server/deploy/setup.sh -o pillpal-wa.sh
+bash pillpal-wa.sh
+```
+
+בסוף הסקריפט מדפיס שני ערכים. ב־Vercel מוסיפים `WA_SERVER_URL`, `WA_SERVER_TOKEN` ו־`WHATSAPP_ADMINS` (כתובות ה־Gmail שמורשות לחבר), ועושים Redeploy. אחר כך: הגדרות › וואטסאפ › סורקים את ה־QR מהטלפון (הגדרות › מכשירים מקושרים).
+
+מתי נשלח: כשמנה לא סומנה אחרי 30 דקות (ניתן לשינוי), ואם בוחרים, גם בזמן של כל מנה. אפשר להריץ גם ב־Docker (`whatsapp-server/Dockerfile`, עם Volume ב־`/data`).
 
 ## הרצה מקומית
 

@@ -1,0 +1,18 @@
+{
+  "name": "pillpal-whatsapp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PillPal's WhatsApp sender: whatsapp-web.js linked as an extra device of the family's number",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "whatsapp-web.js": "git+https://github.com/wwebjs/whatsapp-web.js.git#38eb45b2759450cc6fccb6a7a3f2cbc3bdb87db2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

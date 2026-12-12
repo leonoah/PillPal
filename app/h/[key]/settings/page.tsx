@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccountFamilies } from "@/components/AccountFamilies";
 import { GoogleMark } from "@/components/GoogleMark";
+import { WhatsAppConnect } from "@/components/WhatsAppConnect";
 import { Loading } from "@/components/Loading";
 import { moveHousehold, signInWithGoogle, signOut, useAccount } from "@/lib/account";
 import { enablePush, pushState, type PushState } from "@/lib/push";
@@ -212,6 +213,7 @@ export default function SettingsPage() {
 
       <Group title="וואטסאפ">
         <div className="p-4">
+          <WhatsAppConnect />
           <p className="mb-3 flex items-start gap-2 text-[15px] text-muted">
             <MessageCircle size={18} className="mt-0.5 shrink-0" />
             המספרים שיקבלו הודעה מהמספר שלך כשמנה לא סומנה אחרי {draft.parentAlertMinutes} דקות.
@@ -271,15 +273,15 @@ export default function SettingsPage() {
                 }).catch(() => null);
                 const body = (await res?.json().catch(() => null)) as { results?: { ok: boolean; error?: string }[]; error?: string } | null;
                 if (!res || !body) setWa("נכשל: אין חיבור");
-                else if (body.error === "not-configured") setWa("עוד לא חובר חשבון וואטסאפ בשרת");
+                else if (body.error === "not-configured") setWa("שרת הוואטסאפ עוד לא הוקם");
                 else if (body.results) {
                   const ok = body.results.filter((r) => r.ok).length;
                   const err = body.results.find((r) => !r.ok)?.error ?? "";
                   setWa(
                     ok === body.results.length
                       ? "נשלח ✓"
-                      : err.includes("409")
-                        ? "השרת של הוואטסאפ לא מחובר כרגע"
+                      : err === "not-connected" || err === "unreachable"
+                        ? "הוואטסאפ לא מחובר כרגע"
                         : `נשלחו ${ok} מתוך ${body.results.length}`,
                   );
                 } else setWa("נכשל");
