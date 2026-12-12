@@ -4,7 +4,7 @@ import {
 } from "firebase/firestore";
 import { firebaseApp } from "../firebase";
 import { dateKey, addDays } from "../schedule";
-import { DEFAULT_SETTINGS, type DoseLog, type HouseholdData, type Medication, type PlanItem, type Settings } from "../types";
+import { DEFAULT_SETTINGS, type CareEvent, type DoseLog, type HouseholdData, type Medication, type PlanItem, type Settings } from "../types";
 import type { Backend } from "./backend";
 
 /** How far back the live view (and the history screen) loads dose logs. */
@@ -20,13 +20,14 @@ export function firestoreBackend(key: string): Backend {
   const meds = collection(root, "meds");
   const items = collection(root, "items");
   const logs = collection(root, "logs");
+  const events = collection(root, "events");
 
   return {
     kind: "firestore",
     subscribe(listener) {
       const state: Partial<HouseholdData> = {};
       const emit = () => {
-        if (state.meds && state.items && state.logs && state.settings) {
+        if (state.meds && state.items && state.logs && state.events && state.settings) {
           listener({ ...(state as HouseholdData) });
         }
       };
@@ -38,6 +39,7 @@ export function firestoreBackend(key: string): Backend {
           state.logs = s.docs.map((d) => d.data() as DoseLog);
           emit();
         }),
+        onSnapshot(events, (s) => { state.events = s.docs.map((d) => d.data() as CareEvent); emit(); }),
         onSnapshot(root, (s) => {
           const data = s.data() as { settings?: Partial<Settings> } | undefined;
           state.settings = { ...DEFAULT_SETTINGS, ...data?.settings };
@@ -57,13 +59,15 @@ export function firestoreBackend(key: string): Backend {
     setLog: (log) => setDoc(doc(logs, log.id), strip(log)),
     deleteLog: (id) => deleteDoc(doc(logs, id)),
     saveSettings: (settings) => setDoc(root, { settings }, { merge: true }),
+    upsertEvent: (ev) => setDoc(doc(events, ev.id), strip(ev)),
+    deleteEvent: (id) => deleteDoc(doc(events, id)),
     async moveTo(newKey) {
       const target = doc(db, "households", newKey);
       const writes: [DocumentReference, DocumentData][] = [];
       const deletes: DocumentReference[] = [];
       const rootSnap = await getDoc(root);
       writes.push([target, rootSnap.data() ?? {}]);
-      for (const name of ["meds", "items", "logs"]) {
+      for (const name of ["meds", "items", "logs", "events"]) {
         const snap = await getDocs(collection(root, name));
         for (const d of snap.docs) {
           writes.push([doc(collection(target, name), d.id), d.data()]);

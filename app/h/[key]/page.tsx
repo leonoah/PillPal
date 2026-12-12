@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { DoseCard } from "@/components/DoseCard";
+import { EventCard, EventSheet, sortEvents } from "@/components/Events";
 import { DoseSheet } from "@/components/DoseSheet";
 import { Loading } from "@/components/Loading";
 import {
@@ -26,6 +27,7 @@ function Today() {
   const today = dateKey(now);
   const date = params.get("d") ?? today;
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [openEvent, setOpenEvent] = useState<string | null>(null);
 
   const doses = useMemo(() => (data ? dosesForDate(data, date, now) : []), [data, date, now]);
   if (!data) return <Loading />;
@@ -35,6 +37,7 @@ function Today() {
   const day = parseDateKey(date);
   const isToday = date === today;
   const open = doses.find((d) => d.key === openKey) ?? null;
+  const dayEvents = sortEvents((data.events ?? []).filter((e) => e.date === date));
   const prev = dateKey(addDays(day, -1));
   const next = dateKey(addDays(day, 1));
 
@@ -76,6 +79,14 @@ function Today() {
         )}
       </header>
 
+      {dayEvents.length > 0 && (
+        <section className="mb-6 space-y-2.5">
+          {dayEvents.map((ev) => (
+            <EventCard key={ev.id} ev={ev} onClick={() => setOpenEvent(ev.id)} />
+          ))}
+        </section>
+      )}
+
       {doses.length === 0 ? (
         <div className="card p-8 text-center">
           <p className="text-lg font-semibold">אין תרופות ביום הזה</p>
@@ -110,6 +121,12 @@ function Today() {
         </ol>
       )}
       <DoseSheet dose={open} onClose={() => setOpenKey(null)} />
+      <EventSheet
+        open={openEvent !== null}
+        event={data.events.find((e) => e.id === openEvent) ?? null}
+        defaultDate={date}
+        onClose={() => setOpenEvent(null)}
+      />
     </main>
   );
 }

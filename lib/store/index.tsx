@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { firebaseConfigured } from "../firebase";
 import { newHouseholdKey, randomId } from "../id";
 import { effectiveFrom, itemsForWeek, overlaps, type DoseInstance } from "../schedule";
-import type { HouseholdData, LogStatus, Medication, PlanItem, Settings } from "../types";
+import type { CareEvent, HouseholdData, LogStatus, Medication, PlanItem, Settings } from "../types";
 import type { Backend } from "./backend";
 import { firestoreBackend } from "./firestore";
 import { localBackend } from "./local";
@@ -35,6 +35,9 @@ interface StoreValue {
   markDose(dose: DoseInstance, status: LogStatus, by: string): Promise<void>;
   undoDose(dose: DoseInstance): Promise<void>;
   saveSettings(settings: Settings): Promise<void>;
+  /** Saves a planned test / treatment / follow-up (new when id is empty). */
+  saveEvent(ev: Omit<CareEvent, "id" | "createdAt"> & { id?: string; createdAt?: string }): Promise<void>;
+  deleteEvent(id: string): Promise<void>;
   /** Moves the household to a new random link; the old link stops working. Returns the new key. */
   rotateLink(): Promise<string>;
 }
@@ -147,6 +150,9 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
         }),
       undoDose: (dose) => backend.deleteLog(dose.key),
       saveSettings: (s) => backend.saveSettings(s),
+      saveEvent: (ev) =>
+        backend.upsertEvent({ ...ev, id: ev.id || randomId(), createdAt: ev.createdAt ?? new Date().toISOString() }),
+      deleteEvent: (id) => backend.deleteEvent(id),
       async rotateLink() {
         const key = newHouseholdKey();
         await backend.moveTo(key);

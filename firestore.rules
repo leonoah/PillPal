@@ -18,7 +18,7 @@ service cloud.firestore {
 
       match /{collection}/{docId} {
         allow read, write: if key.size() >= 20
-          && collection in ['meds', 'items', 'logs', 'devices'];
+          && collection in ['meds', 'items', 'logs', 'devices', 'events'];
       }
     }
   }

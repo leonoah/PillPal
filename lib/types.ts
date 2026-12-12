@@ -70,9 +70,24 @@ export const DEFAULT_SETTINGS: Settings = {
   lateWindowHours: 3,
 };
 
+export type EventKind = "test" | "treatment" | "checkup";
+
+/** A planned appointment: a test (blood test, scan), a treatment, or a follow-up visit. */
+export interface CareEvent {
+  id: string;
+  kind: EventKind;
+  title: string; // "בדיקת דם", "ביקורת אצל ד״ר כהן"
+  date: string; // YYYY-MM-DD
+  time: string; // "HH:MM", or "" when only the day is known
+  place?: string;
+  note?: string;
+  createdAt: string;
+}
+
 export interface HouseholdData {
   meds: Medication[];
   items: PlanItem[];
   logs: DoseLog[];
+  events: CareEvent[];
   settings: Settings;
 }

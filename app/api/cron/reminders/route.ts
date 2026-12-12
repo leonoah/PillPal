@@ -52,6 +52,7 @@ export async function GET(req: NextRequest) {
       meds: meds.docs.map((d) => d.data() as Medication),
       items: items.docs.map((d) => d.data() as PlanItem),
       logs: logs.docs.map((d) => d.data() as DoseLog),
+      events: [],
       settings: { ...DEFAULT_SETTINGS, ...(rootSnap.get("settings") ?? {}) },
     };
     const sent = Object.fromEntries(notified.docs.map((d) => [d.id, (d.get("stages") as number[]) ?? []]));

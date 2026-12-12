@@ -1,4 +1,4 @@
-import type { DoseLog, HouseholdData, Medication, PlanItem, Settings } from "../types";
+import type { CareEvent, DoseLog, HouseholdData, Medication, PlanItem, Settings } from "../types";
 
 export interface Backend {
   readonly kind: "local" | "firestore";
@@ -10,6 +10,8 @@ export interface Backend {
   setLog(log: DoseLog): Promise<void>;
   deleteLog(id: string): Promise<void>;
   saveSettings(settings: Settings): Promise<void>;
+  upsertEvent(ev: CareEvent): Promise<void>;
+  deleteEvent(id: string): Promise<void>;
   /** Copies everything (including all history) to a new household key, then empties this one. */
   moveTo(newKey: string): Promise<void>;
 }

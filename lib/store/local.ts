@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS, type HouseholdData } from "../types";
 import type { Backend } from "./backend";
 
-const EMPTY: HouseholdData = { meds: [], items: [], logs: [], settings: DEFAULT_SETTINGS };
+const EMPTY: HouseholdData = { meds: [], items: [], logs: [], events: [], settings: DEFAULT_SETTINGS };
 
 /** Demo backend: keeps everything in this browser's localStorage. */
 export function localBackend(key: string): Backend {
@@ -17,6 +17,7 @@ export function localBackend(key: string): Backend {
         meds: parsed.meds ?? [],
         items: parsed.items ?? [],
         logs: parsed.logs ?? [],
+        events: parsed.events ?? [],
         settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
       };
     } catch {
@@ -60,6 +61,8 @@ export function localBackend(key: string): Backend {
     setLog: (log) => write((d) => ({ ...d, logs: [...d.logs.filter((l) => l.id !== log.id), log] })),
     deleteLog: (id) => write((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id) })),
     saveSettings: (settings) => write((d) => ({ ...d, settings })),
+    upsertEvent: (ev) => write((d) => ({ ...d, events: [...d.events.filter((e) => e.id !== ev.id), ev] })),
+    deleteEvent: (id) => write((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) })),
     async moveTo(newKey) {
       const raw = localStorage.getItem(storageKey);
       if (raw) localStorage.setItem(`pillpal:data:${newKey}`, raw);

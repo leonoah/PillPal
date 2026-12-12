@@ -4,6 +4,7 @@ import { Copy, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { EventCard, EventSheet, sortEvents } from "@/components/Events";
 import { ItemSheet } from "@/components/ItemSheet";
 import { Loading } from "@/components/Loading";
 import { QuickPlanner } from "@/components/QuickPlanner";
@@ -32,6 +33,7 @@ function Plan() {
   const base = `/h/${householdKey}`;
   const [copyOpen, setCopyOpen] = useState(false);
   const itemId = params.get("item");
+  const [eventOpen, setEventOpen] = useState<string | null>(null); // event id, or "new"
 
   // In a current or future week, show only what is still planned (stopped doses disappear).
   const weekItems = useMemo(() => {
@@ -58,6 +60,10 @@ function Plan() {
     { label: "שבוע הבא", d: addDays(thisWeek, 7) },
   ];
   const isPast = addDays(start, 7).getTime() <= now.getTime();
+  const endKey = dateKey(addDays(start, 7));
+  const weekEvents = sortEvents((data.events ?? []).filter((e) => e.date >= startKey && e.date < endKey));
+  const todayKey = dateKey(now);
+  const defaultEventDate = todayKey >= startKey && todayKey < endKey ? todayKey : startKey;
 
   return (
     <main className="px-5 pt-[max(env(safe-area-inset-top),1.25rem)]">
@@ -114,6 +120,21 @@ function Plan() {
         </p>
       )}
 
+      <section className="mt-8">
+        <h2 className="mb-3 px-1 text-[20px] font-bold">בדיקות, טיפולים וביקורות</h2>
+        <div className="space-y-2.5">
+          {weekEvents.map((ev) => (
+            <EventCard key={ev.id} ev={ev} showDate onClick={() => setEventOpen(ev.id)} />
+          ))}
+          {weekEvents.length === 0 && (
+            <p className="px-1 text-sm text-muted">אין בשבוע הזה. מוסיפים כאן בדיקה, טיפול או ביקורת שנקבעו.</p>
+          )}
+        </div>
+        <button onClick={() => setEventOpen("new")} className="btn btn-quiet mt-3 h-12 w-full">
+          <Plus size={22} /> בדיקה, טיפול או ביקורת
+        </button>
+      </section>
+
       {!isPast && (
         <Link href={`${base}/add?week=${startKey}`} className="btn btn-quiet mt-5 h-12 w-full">
           <Plus size={22} /> הוספה מפורטת (כמה שעות וימים)
@@ -130,6 +151,13 @@ function Plan() {
         med={openItem ? medsById.get(openItem.medId) : undefined}
         from={effectiveFrom(start, now)}
         onClose={() => setParam("item", null)}
+      />
+
+      <EventSheet
+        open={eventOpen !== null}
+        event={eventOpen && eventOpen !== "new" ? data.events.find((e) => e.id === eventOpen) ?? null : null}
+        defaultDate={defaultEventDate}
+        onClose={() => setEventOpen(null)}
       />
 
       <Sheet open={copyOpen} onClose={() => setCopyOpen(false)} title="מאיזה שבוע להתחיל?">
