@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminDb, adminMessaging } from "@/lib/firebaseAdmin";
-import { dueReminders, israelClock } from "@/lib/reminders";
+import { dueReminders, israelClock, whatsappText } from "@/lib/reminders";
 import { addDays, dateKey } from "@/lib/schedule";
 import { sendWhatsApp, whatsappConfigured } from "@/lib/whatsapp";
 import { DEFAULT_SETTINGS, type DoseLog, type HouseholdData, type Medication, type PlanItem } from "@/lib/types";
@@ -62,7 +62,10 @@ export async function GET(req: NextRequest) {
         r.stage === data.settings.parentAlertMinutes || (r.stage === 0 && data.settings.whatsappEveryDose);
       if (wantsWhatsApp && whatsappConfigured()) {
         for (const phone of data.settings.whatsappNumbers) {
-          const ok = await sendWhatsApp(phone, `${r.title}\n${r.body}\n${link}`);
+          const ok = await sendWhatsApp(
+            phone,
+            whatsappText(r, data.settings.childName, `${req.nextUrl.origin}/v/${key}/${r.doseKey}`),
+          );
           if (ok.ok) waCount++;
         }
       }

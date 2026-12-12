@@ -37,6 +37,11 @@ export interface Reminder {
   title: string;
   body: string;
   urgent: boolean;
+  medName: string;
+  dose: string;
+  time: string;
+  /** Minutes since the dose time. */
+  minutes: number;
 }
 
 /** Minutes after the dose time at which a reminder goes out, while the dose is not marked. */
@@ -70,9 +75,23 @@ export function dueReminders(
       doseKey: d.key,
       stage,
       urgent,
+      medName: d.med.name,
+      dose: d.item.dose,
+      time: d.time,
+      minutes: Math.round(minutes),
       title: stage === 0 ? `💊 הגיע הזמן (${d.time})` : urgent ? `⚠️ עדיין לא סומן (${d.time})` : `🔔 תזכורת (${d.time})`,
       body: stage === 0 ? `${what} ל${data.settings.childName}` : `${what} · עברו ${Math.round(minutes)} דקות`,
     });
   }
   return out;
+}
+
+/** The WhatsApp text: a friendly line to the child and a one-tap link that marks the dose. */
+export function whatsappText(r: Reminder, childName: string, markUrl: string): string {
+  const what = `${r.medName}${r.dose ? ` (${r.dose})` : ""}`;
+  const line =
+    r.stage === 0
+      ? `היי ${childName}, מזכירים לך לקחת את התרופה ${what} 💊`
+      : `היי ${childName}, עוד לא סימנת שלקחת את התרופה ${what} של ${r.time} 💊`;
+  return `${line}\n\nלקחת? לחיצה כאן מסמנת ✅\n${markUrl}`;
 }
