@@ -1,16 +1,17 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, History } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleHelp, History } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo } from "react";
-import { colorOf, iconOf } from "@/components/icons";
+import { Suspense, useMemo, useState } from "react";
+import { colorOf, CONDITIONS, iconOf } from "@/components/icons";
 import { Loading } from "@/components/Loading";
 import { MedBadge } from "@/components/MedBadge";
 import {
   addDays, DAY_SHORT, dateKey, dosesForDate, parseDateKey, weekLabel, weekStart, type DoseInstance,
 } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
+import type { Medication } from "@/lib/types";
 
 export default function WeekPage() {
   return (
@@ -100,10 +101,7 @@ function Week() {
       {meds.length > 0 && (
         <div className="mt-5 grid grid-cols-2 gap-2">
           {meds.map((m) => (
-            <div key={m.id} className="flex items-center gap-2 rounded-2xl bg-white px-3 py-2">
-              <MedBadge med={m} size={28} />
-              <span className="truncate text-sm font-medium">{m.name}</span>
-            </div>
+            <MedNote key={m.id} med={m} editHref={`${base}/add?edit=${m.id}&week=${dateKey(start)}`} />
           ))}
         </div>
       )}
@@ -173,5 +171,50 @@ function Dot({ dose }: { dose: DoseInstance }) {
         <Icon size={15} color={problem ? "#8e8e93" : c.hex} strokeWidth={2.4} />
       )}
     </span>
+  );
+}
+
+/** A med in the legend, with a "?" that opens its note (and the food condition) right there. */
+function MedNote({ med, editHref }: { med: Medication; editHref: string }) {
+  const [open, setOpen] = useState(false);
+  const cond = CONDITIONS[med.condition];
+  const hasInfo = Boolean(med.note || cond.Icon);
+  return (
+    <div className={`rounded-2xl bg-white px-3 py-2 ${open ? "col-span-2" : ""}`}>
+      <div className="flex items-center gap-2">
+        <MedBadge med={med} size={28} />
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{med.name}</span>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={`הערה על ${med.name}`}
+          className={`-me-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+            open ? "bg-accent text-white" : hasInfo ? "text-accent" : "text-muted/60"
+          }`}
+        >
+          <CircleHelp size={20} />
+        </button>
+      </div>
+      {open && (
+        <div className="mt-2 rounded-xl bg-canvas p-3 text-[15px] leading-snug">
+          {cond.Icon && (
+            <div className="mb-1 flex items-center gap-2 font-medium">
+              <cond.Icon size={17} /> {cond.label}
+            </div>
+          )}
+          {med.note ? (
+            <p className="whitespace-pre-line">{med.note}</p>
+          ) : (
+            <p className="text-muted">
+              אין הערה לתרופה הזו.{" "}
+              <Link href={editHref} className="font-medium text-accent">
+                להוספת הערה
+              </Link>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
