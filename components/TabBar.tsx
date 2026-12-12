@@ -8,7 +8,7 @@ export function TabBar({ base }: { base: string }) {
   const path = usePathname();
   const tabs = [
     { href: base, label: "היום", Icon: House },
-    { href: `${base}/week`, label: "השבוע", Icon: CalendarDays },
+    { href: `${base}/week`, label: "יומן", Icon: CalendarDays },
     { href: `${base}/plan`, label: "תכנון", Icon: CalendarPlus },
     { href: `${base}/settings`, label: "הגדרות", Icon: Settings },
   ];

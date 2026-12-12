@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, CircleHelp, History } from "lucide-react";
+import { Check, CircleHelp, History } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { CalendarHeader, monthKey, MonthView, parseMonthKey, YearView } from "@/components/CalendarViews";
 import { EVENT_KINDS, EventCard, occurrences } from "@/components/Events";
 import { colorOf, CONDITIONS, iconOf } from "@/components/icons";
 import { Loading } from "@/components/Loading";
@@ -52,26 +53,54 @@ function Week() {
 
   if (!data) return <Loading />;
 
+  const view = params.get("v");
+  if (view === "month") {
+    const month = parseMonthKey(params.get("m"), now);
+    return (
+      <main className="px-4 pt-[max(env(safe-area-inset-top),1.25rem)]">
+        <CalendarHeader
+          base={base}
+          view="month"
+          label={`${["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"][month.getMonth()]} ${month.getFullYear()}`}
+          prevHref={`${base}/week?v=month&m=${monthKey(new Date(month.getFullYear(), month.getMonth() - 1, 1))}`}
+          nextHref={`${base}/week?v=month&m=${monthKey(new Date(month.getFullYear(), month.getMonth() + 1, 1))}`}
+          anchor={month.getMonth() === now.getMonth() && month.getFullYear() === now.getFullYear() ? now : month}
+        />
+        <MonthView data={data} month={month} now={now} base={base} />
+      </main>
+    );
+  }
+  if (view === "year") {
+    const y = Number(params.get("y")) || now.getFullYear();
+    return (
+      <main className="px-4 pt-[max(env(safe-area-inset-top),1.25rem)]">
+        <CalendarHeader
+          base={base}
+          view="year"
+          label={String(y)}
+          prevHref={`${base}/week?v=year&y=${y - 1}`}
+          nextHref={`${base}/week?v=year&y=${y + 1}`}
+          anchor={y === now.getFullYear() ? now : new Date(y, 0, 1)}
+        />
+        <YearView data={data} year={y} now={now} base={base} />
+      </main>
+    );
+  }
+
   const weekEvents = occurrences(data.events ?? [], days[0], dateKey(addDays(start, 7)));
   const prevW = dateKey(addDays(start, -7));
   const nextW = dateKey(addDays(start, 7));
 
   return (
     <main className="px-4 pt-[max(env(safe-area-inset-top),1.25rem)]">
-      <header className="mb-5 flex items-end justify-between px-1">
-        <div>
-          <p className="text-[15px] font-semibold text-muted">{weekLabel(start)}</p>
-          <h1 className="text-[34px] font-extrabold tracking-tight">השבוע</h1>
-        </div>
-        <div className="flex gap-1 pb-2">
-          <Link href={`${base}/week?w=${prevW}`} className="btn btn-quiet h-9 w-9" aria-label="שבוע קודם">
-            <ChevronRight size={20} />
-          </Link>
-          <Link href={`${base}/week?w=${nextW}`} className="btn btn-quiet h-9 w-9" aria-label="שבוע הבא">
-            <ChevronLeft size={20} />
-          </Link>
-        </div>
-      </header>
+      <CalendarHeader
+        base={base}
+        view="week"
+        label={weekLabel(start)}
+        prevHref={`${base}/week?w=${prevW}`}
+        nextHref={`${base}/week?w=${nextW}`}
+        anchor={start}
+      />
 
       <div className="card overflow-hidden p-2">
         <div className="grid grid-cols-[3rem_repeat(7,1fr)]">
