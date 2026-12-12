@@ -8,6 +8,8 @@ import { newHouseholdKey } from "@/lib/id";
 export default function Home() {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
+  const [link, setLink] = useState("");
+  const linkKey = link.match(/\/h\/([A-Za-z0-9_-]{8,})/)?.[1] ?? null;
 
   useEffect(() => {
     const last = localStorage.getItem("pillpal:last-household");
@@ -31,9 +33,25 @@ export default function Home() {
       >
         להתחיל
       </button>
-      <p className="text-sm text-muted">
-        יש לך כבר לינק? פשוט לפתוח אותו בטלפון. כל מי שיש לו את הלינק יכול לראות ולסמן.
-      </p>
+      <div className="w-full">
+        <p className="mb-2 text-sm text-muted">יש לכם כבר לינק משפחתי? מדביקים אותו כאן:</p>
+        <div className="flex gap-2">
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://…/h/…"
+            dir="ltr"
+            className="h-12 min-w-0 flex-1 rounded-2xl bg-white px-4 outline-none"
+          />
+          <button
+            className="btn btn-quiet h-12 px-5 disabled:opacity-40"
+            disabled={!linkKey}
+            onClick={() => linkKey && router.push(`/h/${linkKey}`)}
+          >
+            פתיחה
+          </button>
+        </div>
+      </div>
     </main>
   );
 }

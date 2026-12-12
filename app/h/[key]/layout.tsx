@@ -1,18 +1,15 @@
-"use client";
+import type { Metadata } from "next";
+import { HouseholdShell } from "@/components/HouseholdShell";
 
-import { useParams, usePathname } from "next/navigation";
-import { TabBar } from "@/components/TabBar";
-import { StoreProvider } from "@/lib/store";
+type Params = Promise<{ key: string }>;
 
-export default function HouseholdLayout({ children }: { children: React.ReactNode }) {
-  const { key } = useParams<{ key: string }>();
-  const path = usePathname();
-  const base = `/h/${key}`;
-  const fullscreen = path.startsWith(`${base}/amit`) || path.startsWith(`${base}/add`);
-  return (
-    <StoreProvider householdKey={key}>
-      <div className={`mx-auto max-w-lg ${fullscreen ? "" : "pb-28"}`}>{children}</div>
-      {!fullscreen && <TabBar base={base} />}
-    </StoreProvider>
-  );
+/** Each household gets its own manifest, so "Add to Home Screen" opens this family's link. */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { key } = await params;
+  return { manifest: `/h/${key}/manifest.webmanifest` };
+}
+
+export default async function HouseholdLayout({ children, params }: { children: React.ReactNode; params: Params }) {
+  const { key } = await params;
+  return <HouseholdShell householdKey={key}>{children}</HouseholdShell>;
 }
