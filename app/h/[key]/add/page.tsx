@@ -3,10 +3,10 @@
 import { Check, ChevronRight, Loader2, Plus, Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import type { DrugHit } from "@/app/api/drugs/route";
 import { COLORS, CONDITIONS, MED_ICONS, ROUTE_ORDER, ROUTES } from "@/components/icons";
 import { Loading } from "@/components/Loading";
 import { MedBadge } from "@/components/MedBadge";
+import { searchDrugs, type Drug } from "@/lib/drugSearch";
 import { randomId } from "@/lib/id";
 import { DAY_SHORT, parseDateKey, weekStart } from "@/lib/schedule";
 import { useStore, type NewTime } from "@/lib/store";
@@ -164,33 +164,27 @@ function FindStep({
   onPick: (m: Medication, fromCabinet: boolean) => void;
 }) {
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<DrugHit[]>([]);
+  const [hits, setHits] = useState<Drug[]>([]);
   const [loading, setLoading] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
+    let live = true;
     const term = q.trim();
     if (term.length < 2) {
       setHits([]);
       return;
     }
     setLoading(true);
-    const ctrl = new AbortController();
     const t = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/drugs?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
-        const json = (await res.json()) as { results: DrugHit[]; unavailable?: boolean };
-        setHits(json.results);
-        setUnavailable(!!json.unavailable);
-      } catch {
-        /* aborted or offline: manual entry still works */
-      } finally {
+      const found = await searchDrugs(term);
+      if (live) {
+        setHits(found);
         setLoading(false);
       }
-    }, 350);
+    }, 120);
     return () => {
+      live = false;
       clearTimeout(t);
-      ctrl.abort();
     };
   }, [q]);
 
@@ -252,10 +246,6 @@ function FindStep({
             />
           ))}
         </Section>
-      )}
-
-      {unavailable && term.length >= 2 && (
-        <p className="mb-4 text-sm text-muted">מאגר משרד הבריאות לא זמין כרגע. אפשר להוסיף ידנית.</p>
       )}
 
       {term.length >= 2 && (
