@@ -86,12 +86,13 @@ export interface DoseInstance {
 /** All doses scheduled on a given local date, sorted by time. */
 export function dosesForDate(data: HouseholdData, date: string, now: Date): DoseInstance[] {
   const weekday = parseDateKey(date).getDay();
+  const monthDay = parseDateKey(date).getDate();
   const medsById = new Map(data.meds.map((m) => [m.id, m]));
   const logsById = new Map(data.logs.map((l) => [l.id, l]));
   const lateMs = data.settings.lateWindowHours * 3600_000;
   const out: DoseInstance[] = [];
   for (const item of data.items) {
-    if (!item.days.includes(weekday)) continue;
+    if (item.monthDays?.length ? !item.monthDays.includes(monthDay) : !item.days.includes(weekday)) continue;
     const when = at(date, item.time);
     if (!activeAt(item, when)) continue;
     const med = medsById.get(item.medId);
@@ -160,4 +161,14 @@ export function weeksWithPlans(items: PlanItem[], before: Date, limit = 12): Dat
 /** The moment from which an edit to a week takes effect: never in the past. */
 export function effectiveFrom(weekStartDate: Date, now: Date): Date {
   return weekStartDate.getTime() > now.getTime() ? weekStartDate : now;
+}
+
+/** "כל יום", "א׳ ג׳ ה׳" or "ב־1 וב־15 בחודש": how an item repeats, for labels. */
+export function repeatLabel(item: Pick<PlanItem, "days" | "monthDays">): string {
+  if (item.monthDays?.length) {
+    const ds = [...item.monthDays].sort((a, b) => a - b);
+    return `ב־${ds.join(", ")} בחודש`;
+  }
+  if (item.days.length === 7) return "כל יום";
+  return [...item.days].sort((a, b) => a - b).map((d) => DAY_SHORT[d]).join(" ");
 }

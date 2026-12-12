@@ -84,6 +84,21 @@ function Plan() {
               </button>
             );
           })}
+          {(() => {
+            const other = !weekChoices.some(({ d }) => dateKey(d) === startKey);
+            return (
+              <label className={`btn relative h-10 px-5 ${other ? "bg-ink text-white" : "btn-quiet"}`}>
+                {other ? weekLabel(start) : "שבוע אחר…"}
+                <input
+                  type="date"
+                  aria-label="בחירת שבוע"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  value={startKey}
+                  onChange={(e) => e.target.value && setParam("week", dateKey(weekStart(parseDateKey(e.target.value))))}
+                />
+              </label>
+            );
+          })()}
         </div>
       </header>
 

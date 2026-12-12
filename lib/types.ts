@@ -38,6 +38,8 @@ export interface PlanItem {
   time: string; // "HH:MM"
   dose: string; // free text: "5 מ\"ל", "חצי כדור"
   days: number[]; // 0 = Sunday ... 6 = Saturday
+  /** Days of the month (1-31). When set, the item repeats on these dates and `days` is ignored. */
+  monthDays?: number[];
   start: string; // ISO datetime, inclusive
   end: string | null; // ISO datetime, exclusive; null = open ended
 }

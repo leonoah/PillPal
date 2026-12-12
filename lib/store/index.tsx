@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { firebaseConfigured } from "../firebase";
 import { newHouseholdKey, randomId } from "../id";
-import { effectiveFrom, itemsForWeek, overlaps, type DoseInstance } from "../schedule";
+import { addDays, effectiveFrom, itemsForWeek, overlaps, type DoseInstance } from "../schedule";
 import type { CareEvent, HouseholdData, LogStatus, Medication, PlanItem, Settings } from "../types";
 import type { Backend } from "./backend";
 import { firestoreBackend } from "./firestore";
@@ -21,7 +21,13 @@ interface StoreValue {
   now: Date;
   saveMed(med: Medication): Promise<void>;
   /** Adds a schedule for a medication, in force from `from` (never earlier than today). */
-  addSchedule(medId: string, times: NewTime[], days: number[], from: Date): Promise<PlanItem[]>;
+  addSchedule(
+    medId: string,
+    times: NewTime[],
+    days: number[],
+    from: Date,
+    opts?: { monthDays?: number[]; until?: Date | null },
+  ): Promise<PlanItem[]>;
   /** Changes an item from `from` (never earlier than now); past doses keep the old version. */
   changeItem(item: PlanItem, patch: Partial<Pick<PlanItem, "dose" | "time" | "days">>, from?: Date): Promise<void>;
   /** Removes a med from "my meds" and stops all its doses from now on. History is kept. */
@@ -77,7 +83,7 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
       data,
       now,
       saveMed: (med) => backend.upsertMed(med),
-      async addSchedule(medId, times, days, from) {
+      async addSchedule(medId, times, days, from, opts) {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const start = from.getTime() > today.getTime() ? from : today;
@@ -88,7 +94,9 @@ export function StoreProvider({ householdKey, children }: { householdKey: string
           dose: t.dose,
           days: [...days].sort((a, b) => a - b),
           start: start.toISOString(),
-          end: null,
+          // `until` is the last day (inclusive): the item ends at the start of the next day.
+          end: opts?.until ? addDays(opts.until, 1).toISOString() : null,
+          ...(opts?.monthDays?.length ? { monthDays: [...opts.monthDays].sort((a, b) => a - b) } : {}),
         }));
         await backend.writeItems(created);
         return created;

@@ -8,7 +8,7 @@ import { Loading } from "@/components/Loading";
 import { MedBadge } from "@/components/MedBadge";
 import { searchDrugs, type Drug } from "@/lib/drugSearch";
 import { randomId } from "@/lib/id";
-import { DAY_SHORT, parseDateKey, weekStart } from "@/lib/schedule";
+import { DAY_SHORT, dateKey, parseDateKey, weekStart } from "@/lib/schedule";
 import { useStore, type NewTime } from "@/lib/store";
 import type { ConditionKey, Medication } from "@/lib/types";
 
@@ -42,6 +42,11 @@ function Wizard() {
   const [isNew, setIsNew] = useState(true);
   const [times, setTimes] = useState<NewTime[]>([]);
   const [days, setDays] = useState<number[]>(ALL_DAYS);
+  const [repeat, setRepeat] = useState<Repeat>(() => {
+    const today = dateKey(new Date());
+    const ws = week ? dateKey(weekStart(parseDateKey(week))) : today;
+    return { mode: "week", monthDays: [], start: ws > today ? ws : today, until: "" };
+  });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -79,8 +84,11 @@ function Wizard() {
     setSaving(true);
     if (isNew || editId) await saveMed(med);
     if (!saveOnLook) {
-      const from = week ? weekStart(parseDateKey(week)) : new Date();
-      await addSchedule(med.id, times, days, from);
+      const from = repeat.start > dateKey(new Date()) ? parseDateKey(repeat.start) : new Date();
+      await addSchedule(med.id, times, days, from, {
+        monthDays: repeat.mode === "month" ? repeat.monthDays : undefined,
+        until: repeat.until ? parseDateKey(repeat.until) : null,
+      });
     }
     router.push(back);
   };
@@ -120,7 +128,16 @@ function Wizard() {
       )}
       {step === "times" && med && <TimesStep med={med} times={times} onChange={setTimes} onNext={next} />}
       {step === "days" && med && (
-        <DaysStep med={med} times={times} days={days} onChange={setDays} onSave={finish} saving={saving} />
+        <DaysStep
+          med={med}
+          times={times}
+          days={days}
+          onChange={setDays}
+          repeat={repeat}
+          onRepeat={setRepeat}
+          onSave={finish}
+          saving={saving}
+        />
       )}
     </main>
   );
@@ -503,13 +520,22 @@ function TimesStep({
   );
 }
 
-/* ---------- Step 5: days and summary ---------- */
+/* ---------- Step 5: when it starts and how it repeats ---------- */
+
+interface Repeat {
+  mode: "week" | "month";
+  monthDays: number[];
+  start: string; // YYYY-MM-DD
+  until: string; // YYYY-MM-DD or ""
+}
 
 function DaysStep({
   med,
   times,
   days,
   onChange,
+  repeat,
+  onRepeat,
   onSave,
   saving,
 }: {
@@ -517,44 +543,133 @@ function DaysStep({
   times: NewTime[];
   days: number[];
   onChange: (d: number[]) => void;
+  repeat: Repeat;
+  onRepeat: (r: Repeat) => void;
   onSave: () => void;
   saving: boolean;
 }) {
   const every = days.length === 7;
   const R = ROUTES[med.route];
+  const today = dateKey(new Date());
+  const field = "h-12 w-full rounded-2xl bg-canvas px-4 text-[17px] outline-none";
+  const ok = repeat.mode === "week" ? days.length > 0 : repeat.monthDays.length > 0;
+  const fmt = (k: string) => parseDateKey(k).toLocaleDateString("he-IL", { day: "numeric", month: "numeric", year: "numeric" });
+  const summary =
+    repeat.mode === "month"
+      ? repeat.monthDays.length
+        ? `ב־${[...repeat.monthDays].sort((a, b) => a - b).join(", ")} בכל חודש`
+        : "לא נבחרו תאריכים"
+      : every
+        ? "כל יום"
+        : days.length
+          ? [...days].sort((a, b) => a - b).map((d) => DAY_SHORT[d]).join(" ")
+          : "לא נבחרו ימים";
   return (
     <>
-      <Title>באילו ימים?</Title>
+      <Title>מתי?</Title>
+      <div className="mb-5 grid grid-cols-2 gap-2">
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold text-muted">מתחילים ב־</span>
+          <input
+            type="date"
+            className={field}
+            min={today}
+            value={repeat.start}
+            onChange={(e) => onRepeat({ ...repeat, start: e.target.value || today })}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold text-muted">עד (לא חובה)</span>
+          <input
+            type="date"
+            className={field}
+            min={repeat.start}
+            value={repeat.until}
+            onChange={(e) => onRepeat({ ...repeat, until: e.target.value })}
+          />
+        </label>
+      </div>
+
       <div className="mb-4 grid grid-cols-2 gap-2">
         <button
-          onClick={() => onChange(ALL_DAYS)}
-          className={`h-12 rounded-2xl text-[17px] font-semibold ${every ? "bg-accent text-white" : "bg-canvas"}`}
+          onClick={() => onRepeat({ ...repeat, mode: "week" })}
+          className={`h-12 rounded-2xl text-[17px] font-semibold ${repeat.mode === "week" ? "bg-accent text-white" : "bg-canvas"}`}
         >
-          כל יום
+          ימים בשבוע
         </button>
         <button
-          onClick={() => every && onChange([])}
-          className={`h-12 rounded-2xl text-[17px] font-semibold ${!every ? "bg-accent text-white" : "bg-canvas"}`}
+          onClick={() =>
+            onRepeat({
+              ...repeat,
+              mode: "month",
+              monthDays: repeat.monthDays.length ? repeat.monthDays : [parseDateKey(repeat.start).getDate()],
+            })
+          }
+          className={`h-12 rounded-2xl text-[17px] font-semibold ${repeat.mode === "month" ? "bg-accent text-white" : "bg-canvas"}`}
         >
-          ימים מסוימים
+          תאריך בחודש
         </button>
       </div>
-      <div className="mb-8 flex justify-between">
-        {ALL_DAYS.map((d) => {
-          const on = days.includes(d);
-          return (
+
+      {repeat.mode === "week" ? (
+        <>
+          <div className="mb-3 flex gap-2">
             <button
-              key={d}
-              onClick={() => onChange(on ? days.filter((x) => x !== d) : [...days, d])}
-              className={`h-11 w-11 rounded-full text-[15px] font-semibold transition active:scale-90 ${
-                on ? "bg-ink text-white" : "bg-canvas text-muted"
-              }`}
+              onClick={() => onChange(ALL_DAYS)}
+              className={`h-9 rounded-full px-4 text-[15px] font-semibold ${every ? "bg-ink text-white" : "bg-canvas"}`}
             >
-              {DAY_SHORT[d]}
+              כל יום
             </button>
-          );
-        })}
-      </div>
+            <button
+              onClick={() => every && onChange([])}
+              className={`h-9 rounded-full px-4 text-[15px] font-semibold ${!every ? "bg-ink text-white" : "bg-canvas"}`}
+            >
+              ימים מסוימים
+            </button>
+          </div>
+          <div className="mb-8 flex justify-between">
+            {ALL_DAYS.map((d) => {
+              const on = days.includes(d);
+              return (
+                <button
+                  key={d}
+                  onClick={() => onChange(on ? days.filter((x) => x !== d) : [...days, d])}
+                  className={`h-11 w-11 rounded-full text-[15px] font-semibold transition active:scale-90 ${
+                    on ? "bg-ink text-white" : "bg-canvas text-muted"
+                  }`}
+                >
+                  {DAY_SHORT[d]}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mb-2 text-sm text-muted">בוחרים באילו תאריכים בכל חודש:</p>
+          <div className="mb-8 grid grid-cols-7 gap-1.5">
+            {Array.from({ length: 31 }, (_, i) => i + 1).map((n) => {
+              const on = repeat.monthDays.includes(n);
+              return (
+                <button
+                  key={n}
+                  onClick={() =>
+                    onRepeat({
+                      ...repeat,
+                      monthDays: on ? repeat.monthDays.filter((x) => x !== n) : [...repeat.monthDays, n],
+                    })
+                  }
+                  className={`aspect-square rounded-xl text-[15px] font-semibold tabular-nums transition active:scale-90 ${
+                    on ? "bg-ink text-white" : "bg-canvas text-muted"
+                  }`}
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <div className="card p-4 ring-1 ring-line">
         <div className="mb-3 flex items-center gap-3">
@@ -578,11 +693,12 @@ function DaysStep({
             ))}
         </ul>
         <div className="mt-3 text-sm text-muted">
-          {every ? "כל יום" : days.length ? [...days].sort((a, b) => a - b).map((d) => DAY_SHORT[d]).join(" ") : "לא נבחרו ימים"}
+          {summary} · {repeat.start === today ? "מהיום" : `מ־${fmt(repeat.start)}`}
+          {repeat.until ? ` עד ${fmt(repeat.until)}` : ""}
         </div>
       </div>
-      <BottomButton onClick={onSave} disabled={!days.length || saving}>
-        {saving ? <Loader2 className="animate-spin" /> : <Check size={20} />} הוספה לשבוע
+      <BottomButton onClick={onSave} disabled={!ok || saving}>
+        {saving ? <Loader2 className="animate-spin" /> : <Check size={20} />} הוספה ליומן
       </BottomButton>
     </>
   );

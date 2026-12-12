@@ -4,7 +4,7 @@ import { Ban, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MedBadge } from "./MedBadge";
 import { Sheet } from "./Sheet";
-import { DAY_SHORT } from "@/lib/schedule";
+import { DAY_SHORT, repeatLabel } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
 import type { Medication, PlanItem } from "@/lib/types";
 
@@ -89,6 +89,12 @@ export function ItemSheet({
         className="mb-5 h-12 w-full rounded-2xl bg-canvas px-4 text-[17px] outline-none"
       />
       <label className="mb-2 block text-sm font-semibold text-muted">ימים</label>
+      {item.monthDays?.length ? (
+        <p className="mb-6 rounded-2xl bg-canvas px-4 py-3 text-[15px]">
+          חוזר {repeatLabel(item)}
+          {item.end ? ` · עד ${new Date(new Date(item.end).getTime() - 1).toLocaleDateString("he-IL")}` : ""}
+        </p>
+      ) : (
       <div className="mb-6 flex justify-between">
         {[0, 1, 2, 3, 4, 5, 6].map((d) => {
           const on = days.includes(d);
@@ -103,6 +109,7 @@ export function ItemSheet({
           );
         })}
       </div>
+      )}
       <p className="mb-3 text-center text-sm text-muted">
         {fromNow ? "השינוי חל מעכשיו. מנות שכבר עברו לא משתנות." : "השינוי חל מתחילת השבוע הזה."}
       </p>

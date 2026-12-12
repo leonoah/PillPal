@@ -4,7 +4,7 @@ import { Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MedBadge } from "./MedBadge";
-import { DAY_SHORT } from "@/lib/schedule";
+import { repeatLabel } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
 import type { Medication, PlanItem } from "@/lib/types";
 
@@ -314,7 +314,7 @@ export function QuickPlanner({
                       <span className="text-[14px] font-semibold">{med.name}</span>
                       <span className="text-[13px] text-muted">
                         {it.dose || "כמות?"}
-                        {it.days.length < 7 && ` · ${it.days.map((d) => DAY_SHORT[d]).join(" ")}`}
+                        {(it.monthDays?.length || it.days.length < 7) && ` · ${repeatLabel(it)}`}
                       </span>
                     </button>
                   );
