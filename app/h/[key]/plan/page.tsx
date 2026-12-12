@@ -1,20 +1,18 @@
 "use client";
 
-import { Copy, Palette, Pencil, Plus } from "lucide-react";
+import { Copy, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
-import { ROUTES, CONDITIONS } from "@/components/icons";
 import { ItemSheet } from "@/components/ItemSheet";
 import { Loading } from "@/components/Loading";
-import { MedBadge } from "@/components/MedBadge";
+import { QuickPlanner } from "@/components/QuickPlanner";
 import { Sheet } from "@/components/Sheet";
 import {
-  addDays, DAY_SHORT, dateKey, effectiveFrom, itemsForWeek, parseDateKey, weekLabel, weekStart,
+  addDays, dateKey, effectiveFrom, itemsForWeek, parseDateKey, weekLabel, weekStart,
   weeksWithPlans,
 } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
-import type { PlanItem } from "@/lib/types";
 
 export default function PlanPage() {
   return (
@@ -40,11 +38,6 @@ function Plan() {
 
   if (!data) return <Loading />;
 
-  const byMed = new Map<string, PlanItem[]>();
-  for (const it of weekItems) {
-    if (!byMed.has(it.medId)) byMed.set(it.medId, []);
-    byMed.get(it.medId)!.push(it);
-  }
   const medsById = new Map(data.meds.map((m) => [m.id, m]));
   const openItem = itemId ? data.items.find((i) => i.id === itemId) ?? null : null;
   const setParam = (k: string, v: string | null) => {
@@ -99,69 +92,27 @@ function Plan() {
         </button>
       )}
 
-      <div className="space-y-3">
-        {[...byMed.entries()].map(([medId, items]) => {
-          const med = medsById.get(medId);
-          if (!med) return null;
-          const R = ROUTES[med.route];
-          const cond = CONDITIONS[med.condition];
-          return (
-            <section key={medId} className="card p-4">
-              <div className="mb-3 flex items-center gap-3">
-                <MedBadge med={med} size={48} />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-lg font-bold">{med.name}</div>
-                  <div className="flex items-center gap-1.5 text-sm text-muted">
-                    <R.Icon size={14} /> {R.label}
-                    {cond.Icon && (
-                      <>
-                        {" · "}
-                        <cond.Icon size={14} /> {cond.label}
-                      </>
-                    )}
-                  </div>
-                </div>
-                <Link href={`${base}/add?edit=${med.id}&week=${startKey}`} className="btn btn-quiet h-9 w-9" aria-label="צבע וסמל">
-                  <Palette size={17} />
-                </Link>
-              </div>
-              <ul className="divide-y divide-line/70">
-                {items.map((it) => (
-                  <li key={it.id}>
-                    <button
-                      disabled={isPast}
-                      onClick={() => setParam("item", it.id)}
-                      className="flex w-full items-center gap-3 py-2.5 text-start"
-                    >
-                      <span className="w-14 text-[17px] font-bold tabular-nums">{it.time}</span>
-                      <span className="flex-1 text-[16px]">{it.dose}</span>
-                      <span className="text-sm text-muted">
-                        {it.days.length === 7 ? "כל יום" : it.days.map((d) => DAY_SHORT[d]).join(" ")}
-                      </span>
-                      {!isPast && <Pencil size={15} className="text-muted" />}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
+      <QuickPlanner
+        weekItems={weekItems}
+        from={effectiveFrom(start, now)}
+        readOnly={isPast}
+        addHref={`${base}/add?cabinet=1&week=${startKey}`}
+        editHref={(id) => `${base}/add?edit=${id}&week=${startKey}`}
+        onOpenItem={(id) => setParam("item", id)}
+      />
 
-      {byMed.size === 0 && (
-        <div className="card mb-3 p-8 text-center text-muted">
-          עוד אין תרופות בשבוע הזה.
-          <br />
-          מעתיקים שבוע קודם או מוסיפים תרופה.
-        </div>
+      {weekItems.length === 0 && (
+        <p className="mt-3 text-center text-sm text-muted">
+          {data.meds.length ? "גוררים תרופה מלמעלה לשעה שהאחות אומרת." : "מתחילים בהוספת התרופות של עמית, בלי שעות."}
+        </p>
       )}
 
       {!isPast && (
-        <Link href={`${base}/add?week=${startKey}`} className="btn btn-primary mt-5 h-14 w-full text-lg">
-          <Plus size={22} /> הוספת תרופה
+        <Link href={`${base}/add?week=${startKey}`} className="btn btn-quiet mt-5 h-12 w-full">
+          <Plus size={22} /> הוספה מפורטת (כמה שעות וימים)
         </Link>
       )}
-      {byMed.size > 0 && (
+      {weekItems.length > 0 && (
         <Link href={`${base}/week?w=${startKey}`} className="btn btn-quiet mt-3 h-12 w-full">
           סקירת השבוע בטבלה
         </Link>

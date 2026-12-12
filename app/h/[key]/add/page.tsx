@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, Loader2, Plus, Search, X } from "lucide-react";
+import { Check, ChevronRight, Loader2, Pencil, Plus, Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { COLORS, CONDITIONS, MED_ICONS, ROUTE_ORDER, ROUTES } from "@/components/icons";
@@ -10,7 +10,7 @@ import { searchDrugs, type Drug } from "@/lib/drugSearch";
 import { randomId } from "@/lib/id";
 import { DAY_SHORT, parseDateKey, weekStart } from "@/lib/schedule";
 import { useStore, type NewTime } from "@/lib/store";
-import type { ConditionKey, Medication, RouteKey } from "@/lib/types";
+import type { ConditionKey, Medication } from "@/lib/types";
 
 const TIME_CHIPS = ["07:00", "08:00", "12:00", "14:00", "16:00", "18:00", "20:00", "21:00"];
 const DOSE_CHIPS = ["1 כדור", "½ כדור", "1 קפסולה", "2.5 מ״ל", "5 מ״ל", "10 מ״ל"];
@@ -18,7 +18,7 @@ const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 /** Default icons for new meds, so each one looks different before anyone customizes it. */
 const KID_ICONS = ["star", "heart", "sun", "moon", "rabbit", "fish", "flower", "rocket", "cat", "bird"];
 
-type Step = "find" | "route" | "look" | "times" | "days";
+type Step = "find" | "look" | "times" | "days";
 
 export default function AddPage() {
   return (
@@ -33,10 +33,11 @@ function Wizard() {
   const router = useRouter();
   const params = useSearchParams();
   const editId = params.get("edit");
+  const cabinetOnly = params.get("cabinet") === "1";
   const week = params.get("week");
   const back = `/h/${householdKey}/plan${week ? `?week=${week}` : ""}`;
 
-  const [step, setStep] = useState<Step>(editId ? "route" : "find");
+  const [step, setStep] = useState<Step>(editId ? "look" : "find");
   const [med, setMed] = useState<Medication | null>(null);
   const [isNew, setIsNew] = useState(true);
   const [times, setTimes] = useState<NewTime[]>([]);
@@ -55,7 +56,14 @@ function Wizard() {
 
   if (!data) return <Loading />;
 
-  const steps: Step[] = editId ? ["route", "look"] : isNew ? ["find", "route", "look", "times", "days"] : ["find", "times", "days"];
+  const steps: Step[] = editId
+    ? ["look"]
+    : cabinetOnly
+      ? ["find", "look"]
+      : isNew
+        ? ["find", "look", "times", "days"]
+        : ["find", "times", "days"];
+  const saveOnLook = Boolean(editId) || cabinetOnly;
   const idx = steps.indexOf(step);
   const goBack = () => (idx > 0 ? setStep(steps[idx - 1]) : router.push(back));
   const next = () => setStep(steps[idx + 1]);
@@ -63,14 +71,14 @@ function Wizard() {
   const pick = (m: Medication, fromCabinet: boolean) => {
     setMed(m);
     setIsNew(!fromCabinet);
-    setStep(fromCabinet ? "times" : "route");
+    setStep(fromCabinet ? "times" : "look");
   };
 
   const finish = async () => {
     if (!med) return;
     setSaving(true);
     if (isNew || editId) await saveMed(med);
-    if (!editId) {
+    if (!saveOnLook) {
       const from = week ? weekStart(parseDateKey(week)) : new Date();
       await addSchedule(med.id, times, days, from);
     }
@@ -98,22 +106,15 @@ function Wizard() {
         </button>
       </div>
 
-      {step === "find" && <FindStep cabinet={data.meds} usedColors={usedColors} onPick={pick} />}
-      {step === "route" && med && (
-        <RouteStep
-          value={med.route}
-          onPick={(route) => {
-            setMed({ ...med, route });
-            next();
-          }}
-        />
+      {step === "find" && (
+        <FindStep cabinet={cabinetOnly ? [] : data.meds} allMeds={data.meds} usedColors={usedColors} onPick={pick} />
       )}
       {step === "look" && med && (
         <LookStep
           med={med}
           onChange={setMed}
-          onNext={editId ? finish : next}
-          nextLabel={editId ? "שמירה" : "הבא"}
+          onNext={saveOnLook ? finish : next}
+          nextLabel={editId ? "שמירה" : cabinetOnly ? "הוספה לתרופות שלי" : "הבא"}
           saving={saving}
         />
       )}
@@ -156,10 +157,12 @@ function BottomButton({
 
 function FindStep({
   cabinet,
+  allMeds,
   usedColors,
   onPick,
 }: {
   cabinet: Medication[];
+  allMeds: Medication[];
   usedColors: Set<string>;
   onPick: (m: Medication, fromCabinet: boolean) => void;
 }) {
@@ -193,7 +196,7 @@ function FindStep({
     (m) => !term || m.name.toLowerCase().includes(term) || (m.nameEn ?? "").toLowerCase().includes(term),
   );
   const freeColor = Object.keys(COLORS).find((c) => !usedColors.has(c)) ?? "blue";
-  const usedIcons = new Set(cabinet.map((m) => m.icon));
+  const usedIcons = new Set(allMeds.map((m) => m.icon));
   const freeIcon = KID_ICONS.find((i) => !usedIcons.has(i)) ?? "pill";
 
   const fresh = (name: string, extra: Partial<Medication> = {}): Medication => ({
@@ -286,35 +289,6 @@ function Row({ onClick, badge, title, sub }: { onClick: () => void; badge?: Reac
   );
 }
 
-/* ---------- Step 2: route ---------- */
-
-function RouteStep({ value, onPick }: { value: RouteKey; onPick: (r: RouteKey) => void }) {
-  return (
-    <>
-      <Title>איך נותנים?</Title>
-      <div className="grid grid-cols-2 gap-3">
-        {ROUTE_ORDER.map((r) => {
-          const { Icon, label, hint } = ROUTES[r];
-          const on = r === value;
-          return (
-            <button
-              key={r}
-              onClick={() => onPick(r)}
-              className={`flex flex-col items-center gap-2 rounded-3xl p-5 transition active:scale-95 ${
-                on ? "bg-accent text-white" : "bg-canvas"
-              }`}
-            >
-              <Icon size={40} strokeWidth={1.8} />
-              <span className="text-[17px] font-semibold">{label}</span>
-              <span className={`text-xs ${on ? "text-white/80" : "text-muted"}`}>{hint}</span>
-            </button>
-          );
-        })}
-      </div>
-    </>
-  );
-}
-
 /* ---------- Step 3: color, icon, condition ---------- */
 
 function LookStep({
@@ -333,13 +307,36 @@ function LookStep({
   return (
     <>
       <div className="mb-6 flex flex-col items-center gap-3">
-        <MedBadge med={med} size={96} />
-        <input
-          value={med.name}
-          onChange={(e) => onChange({ ...med, name: e.target.value })}
-          className="w-full bg-transparent text-center text-2xl font-bold outline-none"
-          aria-label="שם התרופה"
-        />
+        <MedBadge med={med} size={88} />
+        <label className="flex w-full items-center gap-2 rounded-2xl bg-canvas px-4">
+          <Pencil size={18} className="shrink-0 text-muted" />
+          <input
+            value={med.name}
+            onChange={(e) => onChange({ ...med, name: e.target.value })}
+            className="h-13 min-w-0 flex-1 bg-transparent text-center text-xl font-bold outline-none"
+            aria-label="שם התרופה"
+            placeholder="שם התרופה"
+          />
+        </label>
+      </div>
+      <h2 className="mb-2 text-sm font-semibold text-muted">איך נותנים?</h2>
+      <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
+        {ROUTE_ORDER.map((r) => {
+          const { Icon, label } = ROUTES[r];
+          const on = r === med.route;
+          return (
+            <button
+              key={r}
+              onClick={() => onChange({ ...med, route: r })}
+              className={`flex shrink-0 flex-col items-center gap-1 rounded-2xl px-3 py-2.5 transition active:scale-95 ${
+                on ? "bg-accent text-white" : "bg-canvas"
+              }`}
+            >
+              <Icon size={26} strokeWidth={1.8} />
+              <span className="text-[13px] font-semibold">{label}</span>
+            </button>
+          );
+        })}
       </div>
       <h2 className="mb-2 text-sm font-semibold text-muted">צבע</h2>
       <div className="mb-6 grid grid-cols-5 gap-3">
