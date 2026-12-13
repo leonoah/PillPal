@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adminDb, adminMessaging } from "@/lib/firebaseAdmin";
 import { dueReminders, israelClock, whatsappText } from "@/lib/reminders";
 import { addDays, dateKey } from "@/lib/schedule";
-import { sendWhatsApp, whatsappConfigured } from "@/lib/whatsapp";
+import { householdSender, sendWhatsApp, whatsappConfigured } from "@/lib/whatsapp";
 import { DEFAULT_SETTINGS, type DoseLog, type HouseholdData, type Medication, type PlanItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -57,13 +57,16 @@ export async function GET(req: NextRequest) {
     };
     const sent = Object.fromEntries(notified.docs.map((d) => [d.id, (d.get("stages") as number[]) ?? []]));
     const link = `${req.nextUrl.origin}/h/${key}`;
+    let sender: string | null | undefined; // looked up once, only if this family has a WhatsApp reminder due
 
     for (const r of dueReminders(data, sent)) {
       const wantsWhatsApp =
         r.stage === data.settings.parentAlertMinutes || (r.stage === 0 && data.settings.whatsappEveryDose);
-      if (wantsWhatsApp && whatsappConfigured()) {
+      if (wantsWhatsApp && whatsappConfigured() && data.settings.whatsappNumbers.length) {
+        if (sender === undefined) sender = await householdSender(db, key);
         for (const phone of data.settings.whatsappNumbers) {
           const ok = await sendWhatsApp(
+            sender,
             phone,
             whatsappText(r, data.settings.childName, `${req.nextUrl.origin}/v/${key}/${r.doseKey}`),
           );

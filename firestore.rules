@@ -11,6 +11,12 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Which parent's WhatsApp sends a family's reminders. Written only by the server, after it checks
+    // that the family belongs to that parent's account.
+    match /waSenders/{key} {
+      allow read, write: if false;
+    }
+
     match /households/{key} {
       allow get, create, update: if key.size() >= 20;
       // 'notified' (which reminders went out) is written only by the server.

@@ -213,7 +213,7 @@ export default function SettingsPage() {
 
       <Group title="וואטסאפ">
         <div className="p-4">
-          <WhatsAppConnect />
+          <WhatsAppConnect householdKey={householdKey} />
           <p className="mb-3 flex items-start gap-2 text-[15px] text-muted">
             <MessageCircle size={18} className="mt-0.5 shrink-0" />
             המספרים שיקבלו הודעה מהמספר שלך כשמנה לא סומנה אחרי {draft.parentAlertMinutes} דקות.
@@ -274,6 +274,7 @@ export default function SettingsPage() {
                 const body = (await res?.json().catch(() => null)) as { results?: { ok: boolean; error?: string }[]; error?: string } | null;
                 if (!res || !body) setWa("נכשל: אין חיבור");
                 else if (body.error === "not-configured") setWa("שרת הוואטסאפ עוד לא הוקם");
+                else if (body.error === "no-sender") setWa("קודם מחברים וואטסאפ של אחד ההורים, למעלה");
                 else if (body.results) {
                   const ok = body.results.filter((r) => r.ok).length;
                   const err = body.results.find((r) => !r.ok)?.error ?? "";

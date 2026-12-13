@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { whatsappText } from "@/lib/reminders";
-import { sendWhatsApp, whatsappConfigured } from "@/lib/whatsapp";
+import { householdSender, sendWhatsApp, whatsappConfigured } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +16,8 @@ export async function POST(req: NextRequest) {
   const root = await adminDb().collection("households").doc(key).get();
   const numbers = (root.get("settings.whatsappNumbers") as string[] | undefined) ?? [];
   if (!numbers.length) return NextResponse.json({ error: "no-numbers" }, { status: 400 });
+  const sender = await householdSender(adminDb(), key);
+  if (!sender) return NextResponse.json({ error: "no-sender" }, { status: 409 });
   const link = `${req.nextUrl.origin}/h/${key}`;
   const childName = (root.get("settings.childName") as string | undefined) ?? "עמית";
   const sample = whatsappText(
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
   );
   const results = [];
   for (const n of numbers) {
-    results.push({ number: n, ...(await sendWhatsApp(n, `✅ PillPal מחובר. ככה תיראה תזכורת:\n\n${sample}`)) });
+    results.push({ number: n, ...(await sendWhatsApp(sender, n, `✅ PillPal מחובר. ככה תיראה תזכורת:\n\n${sample}`)) });
   }
   return NextResponse.json({ results });
 }
