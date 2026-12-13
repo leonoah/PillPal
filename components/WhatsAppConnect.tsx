@@ -5,23 +5,16 @@ import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/lib/account";
 
 interface WaStatus {
-  status?: "idle" | "full" | "starting" | "qr" | "authenticated" | "ready" | "disconnected" | "error";
-  /** This family's reminders go out from this user's WhatsApp. */
-  usedHere?: boolean;
-  /** Another parent's WhatsApp sends this family's reminders. */
-  otherSender?: boolean;
+  status?: "starting" | "qr" | "authenticated" | "ready" | "disconnected" | "error";
   qr?: string | null;
   me?: { name?: string; number?: string } | null;
   error?: string | null;
   pairingCode?: string | null;
 }
-type Problem = "not-configured" | "sign-in" | "unreachable" | null;
+type Problem = "not-configured" | "sign-in" | "not-admin" | "unreachable" | null;
 
-/**
- * Each parent links their own WhatsApp (QR or pairing code); reminders for this family then go out
- * from the WhatsApp of the parent who chose it for the family.
- */
-export function WhatsAppConnect({ householdKey }: { householdKey: string }) {
+/** Link PillPal's WhatsApp server to the family's number: QR (or pairing code), status, disconnect. */
+export function WhatsAppConnect() {
   const { user, ready } = useAccount();
   const [s, setS] = useState<WaStatus | null>(null);
   const [problem, setProblem] = useState<Problem>(null);
@@ -32,21 +25,21 @@ export function WhatsAppConnect({ householdKey }: { householdKey: string }) {
   const call = useCallback(
     async (method: "GET" | "POST", body?: unknown) => {
       const token = user ? await user.getIdToken() : "";
-      const url = method === "GET" ? `/api/whatsapp/admin?key=${encodeURIComponent(householdKey)}` : "/api/whatsapp/admin";
-      const res = await fetch(url, {
+      const res = await fetch("/api/whatsapp/admin", {
         method,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: body ? JSON.stringify({ key: householdKey, ...(body as object) }) : undefined,
+        body: body ? JSON.stringify(body) : undefined,
         cache: "no-store",
       });
       const json = (await res.json().catch(() => ({}))) as WaStatus & { error?: string };
       if (res.status === 503) setProblem("not-configured");
       else if (res.status === 401) setProblem("sign-in");
+      else if (res.status === 403) setProblem("not-admin");
       else if (res.status === 502) setProblem("unreachable");
       else setProblem(null);
       return { ok: res.ok, json };
     },
-    [user, householdKey],
+    [user],
   );
 
   useEffect(() => {
@@ -61,8 +54,7 @@ export function WhatsAppConnect({ householdKey }: { householdKey: string }) {
       const { ok, json } = await call("GET").catch(() => ({ ok: false, json: {} as WaStatus }));
       if (!live) return;
       if (ok) setS(json);
-      const calm = json.status === "ready" || json.status === "idle" || json.status === "full";
-      timer = setTimeout(tick, ok && calm ? 15_000 : 3_000);
+      timer = setTimeout(tick, ok && json.status === "ready" ? 15_000 : 3_000);
     };
     tick();
     return () => {
@@ -74,15 +66,14 @@ export function WhatsAppConnect({ householdKey }: { householdKey: string }) {
   const act = async (action: string, extra: Record<string, string> = {}) => {
     setBusy(true);
     await call("POST", { action, ...extra }).catch(() => {});
-    if (action === "use") setS((x) => ({ ...x, usedHere: true, otherSender: false }));
-    else if (action === "logout") setS({ status: "idle" });
-    else setS((x) => ({ ...x, status: "starting", qr: null }));
+    setS((x) => ({ ...x, status: "starting", qr: null }));
     setBusy(false);
   };
 
   if (!ready) return null;
   const box = "mb-4 rounded-2xl bg-canvas p-4 text-[15px]";
   if (problem === "sign-in") return <p className={box}>כדי לחבר את הוואטסאפ צריך קודם להיכנס עם Google (בקבוצה "חשבון").</p>;
+  if (problem === "not-admin") return <p className={box}>רק מנהל הוואטסאפ יכול לחבר או לנתק אותו. ההודעות נשלחות כרגיל.</p>;
   if (problem === "not-configured") return <p className={box}>שרת הוואטסאפ עוד לא הוקם. ההוראות בקובץ README של הפרויקט.</p>;
   if (problem === "unreachable") return <p className={box}>שרת הוואטסאפ לא עונה. אם הוא כבוי, צריך להפעיל אותו מחדש.</p>;
   if (!s) {
@@ -93,50 +84,19 @@ export function WhatsAppConnect({ householdKey }: { householdKey: string }) {
     );
   }
 
-  if (s.status === "idle") {
-    return (
-      <div className={box}>
-        <p className="mb-3">
-          התזכורות יישלחו מהוואטסאפ שלך, אל המספרים שברשימה למטה. מחברים פעם אחת, כמו WhatsApp Web.
-        </p>
-        <button className="btn btn-primary h-11 w-full" disabled={busy} onClick={() => act("connect")}>
-          <Smartphone size={18} /> חיבור הוואטסאפ שלי
-        </button>
-      </div>
-    );
-  }
-
-  if (s.status === "full") {
-    return <p className={box}>שרת הוואטסאפ מלא כרגע ולא יכול לחבר עוד חשבון. כדאי לנסות שוב מאוחר יותר.</p>;
-  }
-
   if (s.status === "ready") {
     return (
-      <div className={box}>
-        <div className="flex items-center gap-3">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-ok" />
-          <span className="flex-1">
-            הוואטסאפ שלך מחובר: <b>{s.me?.name}</b>{" "}
-            <span dir="ltr" className="text-muted">
-              +{s.me?.number}
-            </span>
+      <div className={`${box} flex items-center gap-3`}>
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-ok" />
+        <span className="flex-1">
+          מחובר: <b>{s.me?.name}</b>{" "}
+          <span dir="ltr" className="text-muted">
+            +{s.me?.number}
           </span>
-          <button className="btn btn-quiet h-9 px-3 text-sm text-danger" disabled={busy} onClick={() => act("logout")}>
-            <LogOut size={15} /> ניתוק
-          </button>
-        </div>
-        {s.usedHere ? (
-          <p className="mt-2 text-[14px] text-muted">התזכורות של המשפחה הזו נשלחות מהמספר הזה.</p>
-        ) : (
-          <div className="mt-3">
-            {s.otherSender && (
-              <p className="mb-2 text-[14px] text-muted">כרגע התזכורות של המשפחה נשלחות מהוואטסאפ של הורה אחר.</p>
-            )}
-            <button className="btn btn-quiet h-10 w-full text-[15px]" disabled={busy} onClick={() => act("use")}>
-              לשלוח את התזכורות של המשפחה מהמספר שלי
-            </button>
-          </div>
-        )}
+        </span>
+        <button className="btn btn-quiet h-9 px-3 text-sm text-[#b23a2a]" disabled={busy} onClick={() => act("logout")}>
+          <LogOut size={15} /> ניתוק
+        </button>
       </div>
     );
   }
