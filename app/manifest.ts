@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "מתכננים את התרופות לשבוע, ו־PillPal מזכיר ומעדכן את כל המשפחה",
     start_url: "/",
     display: "standalone",
-    background_color: "#f4eee2",
-    theme_color: "#f4eee2",
+    background_color: "#fbf6f1",
+    theme_color: "#fbf6f1",
     dir: "rtl",
     lang: "he",
     icons: [

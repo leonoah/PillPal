@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "PillPal · יומן התרופות של המשפחה",
     description: "מתכננים פעם בשבוע. כל השאר קורה מעצמו.",
-    images: [{ url: "/landing/hero.webp", width: 1456, height: 816 }],
+    images: [{ url: "/landing/hero-soft.webp", width: 1456, height: 816 }],
     locale: "he_IL",
     type: "website",
   },

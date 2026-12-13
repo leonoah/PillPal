@@ -378,7 +378,7 @@ function LookStep({
               key={k}
               onClick={() => onChange({ ...med, icon: k })}
               className={`flex aspect-square items-center justify-center rounded-2xl transition active:scale-90 ${
-                on ? "bg-ink text-white" : "bg-canvas text-ink"
+                on ? "bg-accent text-white" : "bg-canvas text-ink"
               }`}
             >
               <Icon size={26} />
@@ -395,7 +395,7 @@ function LookStep({
             <button
               key={k}
               onClick={() => onChange({ ...med, condition: k })}
-              className={`btn h-11 px-4 ${on ? "bg-ink text-white" : "btn-quiet"}`}
+              className={`btn h-11 px-4 ${on ? "bg-accent text-white" : "btn-quiet"}`}
             >
               {Icon && <Icon size={17} />} {label}
             </button>
@@ -502,7 +502,7 @@ function TimesStep({
                     <button
                       key={d}
                       onClick={() => setDose(t.time, d)}
-                      className={`h-8 rounded-full px-3 text-sm ${t.dose === d ? "bg-ink text-white" : "bg-paper"}`}
+                      className={`h-8 rounded-full px-3 text-sm ${t.dose === d ? "bg-accent text-white" : "bg-paper"}`}
                     >
                       {d}
                     </button>
@@ -616,13 +616,13 @@ function DaysStep({
           <div className="mb-3 flex gap-2">
             <button
               onClick={() => onChange(ALL_DAYS)}
-              className={`h-9 rounded-full px-4 text-[15px] font-semibold ${every ? "bg-ink text-white" : "bg-canvas"}`}
+              className={`h-9 rounded-full px-4 text-[15px] font-semibold ${every ? "bg-accent text-white" : "bg-canvas"}`}
             >
               כל יום
             </button>
             <button
               onClick={() => every && onChange([])}
-              className={`h-9 rounded-full px-4 text-[15px] font-semibold ${!every ? "bg-ink text-white" : "bg-canvas"}`}
+              className={`h-9 rounded-full px-4 text-[15px] font-semibold ${!every ? "bg-accent text-white" : "bg-canvas"}`}
             >
               ימים מסוימים
             </button>
@@ -635,7 +635,7 @@ function DaysStep({
                   key={d}
                   onClick={() => onChange(on ? days.filter((x) => x !== d) : [...days, d])}
                   className={`h-11 w-11 rounded-full text-[15px] font-semibold transition active:scale-90 ${
-                    on ? "bg-ink text-white" : "bg-canvas text-muted"
+                    on ? "bg-accent text-white" : "bg-canvas text-muted"
                   }`}
                 >
                   {DAY_SHORT[d]}
@@ -660,7 +660,7 @@ function DaysStep({
                     })
                   }
                   className={`aspect-square rounded-xl text-[15px] font-semibold tabular-nums transition active:scale-90 ${
-                    on ? "bg-ink text-white" : "bg-canvas text-muted"
+                    on ? "bg-accent text-white" : "bg-canvas text-muted"
                   }`}
                 >
                   {n}
