@@ -208,8 +208,8 @@ function Dot({ dose }: { dose: DoseInstance }) {
       title={`${dose.med.name} · ${dose.item.dose}`}
       className="relative flex h-7 w-7 items-center justify-center rounded-[30%]"
       style={{
-        background: given ? c.hex : problem ? "#e6ddcb" : c.soft,
-        outline: dose.state === "late" ? "2px solid #d9822b" : undefined,
+        background: given ? c.hex : problem ? "#efe6ee" : c.soft,
+        outline: dose.state === "late" ? "2px solid #f0a04b" : undefined,
       }}
     >
       {given ? (

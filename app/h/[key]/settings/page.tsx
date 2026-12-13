@@ -54,7 +54,7 @@ export default function SettingsPage() {
 
   return (
     <main className="px-5 pt-[max(env(safe-area-inset-top),1.25rem)]">
-      <h1 className="mb-6 text-[34px] font-black">הגדרות</h1>
+      <h1 className="mb-6 text-[34px] font-bold">הגדרות</h1>
 
       <Group title="שיתוף">
         <div className="p-4">
@@ -74,7 +74,7 @@ export default function SettingsPage() {
             </button>
           )}
           {rotate !== "idle" && (
-            <div className="mt-3 rounded-2xl bg-[#f8e6cf] p-3 text-[15px]">
+            <div className="mt-3 rounded-2xl bg-[#fdebd9] p-3 text-[15px]">
               <p className="mb-3">
                 הלינק הנוכחי יפסיק לעבוד אצל כולם, וכל הנתונים יעברו ללינק חדש. צריך לשלוח אותו שוב לבני הבית.
               </p>
@@ -133,7 +133,7 @@ export default function SettingsPage() {
               >
                 <GoogleMark /> כניסה עם Google
               </button>
-              {authError && <p className="mt-2 text-sm text-[#b23a2a]">{authError}</p>}
+              {authError && <p className="mt-2 text-sm text-[#d9534f]">{authError}</p>}
             </div>
           )}
         </Group>
@@ -147,7 +147,7 @@ export default function SettingsPage() {
       <Group title="תזכורות בטלפון הזה">
         <div className="p-4 text-[15px]">
           {push === "on" && (
-            <p className="flex items-center gap-2 font-medium text-[#2f7d4f]">
+            <p className="flex items-center gap-2 font-medium text-[#3f9a70]">
               <Check size={18} /> הטלפון הזה מקבל תזכורות
             </p>
           )}
@@ -226,7 +226,7 @@ export default function SettingsPage() {
                   aria-label="הסרה"
                   onClick={() => setDraft({ ...draft, whatsappNumbers: draft.whatsappNumbers.filter((x) => x !== n) })}
                 >
-                  <Trash2 size={17} className="text-[#b23a2a]" />
+                  <Trash2 size={17} className="text-[#d9534f]" />
                 </button>
               </li>
             ))}

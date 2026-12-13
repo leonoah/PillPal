@@ -1,26 +1,29 @@
 @import "tailwindcss";
 
 /*
- * PillPal identity: a warm home apothecary. Linen paper, deep eucalyptus green, terracotta clay
- * and a little morning sun; serif display type for headings, a clean sans for everything else.
+ * PillPal identity: soft and kind, made for tired parents. Warm cream, lavender, peach, mint and a
+ * little butter-yellow sun; rounded type (Rubik), big soft corners, airy spacing, gentle shadows.
+ * Colors calm rather than alarm: lateness is warm amber, never harsh red.
  */
 @theme {
-  --font-sans: var(--font-heebo), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: var(--font-frank), "Times New Roman", serif;
-  --color-ink: #1e2b25;
-  --color-muted: #6c7068;
-  --color-line: #e6ddcb;
-  --color-canvas: #f4eee2;
-  --color-paper: #fffcf5;
-  --color-accent: #2d5b4b;
-  --color-accent-soft: #dfe8dc;
-  --color-clay: #c4623a;
-  --color-clay-soft: #f6e2d6;
-  --color-sun: #efc25a;
-  --color-late: #d9822b;
-  --color-ok: #4a9468;
-  --color-danger: #b23a2a;
-  --radius-card: 22px;
+  --font-sans: var(--font-rubik), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-rubik), -apple-system, sans-serif;
+  --color-ink: #33294a;
+  --color-muted: #857c95;
+  --color-line: #efe6ee;
+  --color-canvas: #fbf6f1;
+  --color-paper: #ffffff;
+  --color-accent: #6c5ccf;
+  --color-accent-soft: #ece8fb;
+  --color-clay: #f08a6c;
+  --color-clay-soft: #fde6dc;
+  --color-mint: #8fd3b6;
+  --color-mint-soft: #dff3e8;
+  --color-sun: #ffd27a;
+  --color-late: #f0a04b;
+  --color-ok: #5bb98c;
+  --color-danger: #d9534f;
+  --radius-card: 28px;
 }
 
 html,
@@ -33,24 +36,23 @@ body {
 
 body {
   min-height: 100dvh;
-  /* A whisper of linen texture and morning light, so screens feel like paper, not a white void. */
+  /* Soft pastel light, like a morning sky through a nursery window. */
   background-image:
-    radial-gradient(120% 60% at 100% 0%, rgb(239 194 90 / 0.14), transparent 60%),
-    radial-gradient(90% 50% at 0% 100%, rgb(45 91 75 / 0.07), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    radial-gradient(60% 40% at 100% 0%, rgb(236 232 251 / 0.9), transparent 70%),
+    radial-gradient(50% 35% at 0% 20%, rgb(253 230 220 / 0.8), transparent 70%),
+    radial-gradient(60% 40% at 50% 100%, rgb(223 243 232 / 0.7), transparent 70%);
   background-attachment: fixed;
 }
 
 h1, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .card {
   background: var(--color-paper);
   border-radius: var(--radius-card);
-  border: 1px solid rgb(230 221 203 / 0.8);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 2px rgb(60 45 20 / 0.05), 0 10px 28px -12px rgb(60 45 20 / 0.14);
+  box-shadow: 0 2px 4px rgb(108 92 207 / 0.04), 0 12px 32px -10px rgb(108 92 207 / 0.16);
 }
 
 .btn {
@@ -70,14 +72,14 @@ h1, .font-display {
   color: white;
 }
 .btn-primary:hover {
-  background: #244b3e;
+  background: #5b4bbd;
 }
 .btn-clay {
   background: var(--color-clay);
   color: white;
 }
 .btn-quiet {
-  background: #ebe3d2;
+  background: #f3edf5;
   color: var(--color-ink);
 }
 

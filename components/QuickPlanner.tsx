@@ -224,7 +224,7 @@ export function QuickPlanner({
               </Link>
               <button
                 onClick={() => setConfirmDel(true)}
-                className="btn btn-quiet h-8 w-8 text-[#b23a2a]"
+                className="btn btn-quiet h-8 w-8 text-[#d9534f]"
                 aria-label="מחיקת התרופה"
               >
                 <Trash2 size={15} />
@@ -241,7 +241,7 @@ export function QuickPlanner({
               </p>
               <div className="flex gap-2">
                 <button
-                  className="btn h-9 flex-1 bg-[#b23a2a] text-white"
+                  className="btn h-9 flex-1 bg-[#d9534f] text-white"
                   onClick={async () => {
                     const m = selectedMed;
                     setConfirmDel(false);
@@ -278,7 +278,7 @@ export function QuickPlanner({
                 }
               }}
               className={`flex min-h-[52px] items-center gap-3 border-b border-line/60 px-4 py-1.5 last:border-0 transition-colors ${
-                hot ? "bg-[#dfe8dc]" : tappable ? "active:bg-[#dfe8dc]" : ""
+                hot ? "bg-[#ece8fb]" : tappable ? "active:bg-[#ece8fb]" : ""
               }`}
             >
               <span className={`w-12 shrink-0 text-[15px] font-bold tabular-nums ${items.length ? "" : "text-muted/60"}`}>
@@ -341,7 +341,7 @@ export function QuickPlanner({
       )}
 
       {toast && (
-        <div className="fixed inset-x-0 bottom-28 z-40 mx-auto flex w-[calc(100%-2.5rem)] max-w-md items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-xl">
+        <div className="fixed inset-x-0 bottom-28 z-40 mx-auto flex w-[calc(100%-2.5rem)] max-w-md items-center gap-3 rounded-[22px] bg-ink px-4 py-3 text-white shadow-xl">
           <span className="flex-1 text-[15px]">{toast.item ? `נוסף: ${toast.text}` : toast.text}</span>
           {toast.item && (
             <button

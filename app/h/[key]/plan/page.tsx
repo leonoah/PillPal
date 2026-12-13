@@ -70,7 +70,7 @@ function Plan() {
     <main className="px-5 pt-[max(env(safe-area-inset-top),1.25rem)]">
       <header className="mb-5">
         <p className="text-[15px] font-semibold text-muted">{weekLabel(start)}</p>
-        <h1 className="text-[34px] font-black">תכנון השבוע</h1>
+        <h1 className="text-[34px] font-bold">תכנון השבוע</h1>
         <div className="mt-4 flex gap-2">
           {weekChoices.map(({ label, d }) => {
             const on = dateKey(d) === startKey;
@@ -78,7 +78,7 @@ function Plan() {
               <button
                 key={label}
                 onClick={() => setParam("week", dateKey(d))}
-                className={`btn h-10 px-5 ${on ? "bg-ink text-white" : "btn-quiet"}`}
+                className={`btn h-10 px-5 ${on ? "bg-accent text-white" : "btn-quiet"}`}
               >
                 {label}
               </button>
@@ -87,7 +87,7 @@ function Plan() {
           {(() => {
             const other = !weekChoices.some(({ d }) => dateKey(d) === startKey);
             return (
-              <label className={`btn relative h-10 px-5 ${other ? "bg-ink text-white" : "btn-quiet"}`}>
+              <label className={`btn relative h-10 px-5 ${other ? "bg-accent text-white" : "btn-quiet"}`}>
                 {other ? weekLabel(start) : "שבוע אחר…"}
                 <input
                   type="date"
@@ -103,7 +103,7 @@ function Plan() {
       </header>
 
       {isPast && (
-        <p className="mb-4 rounded-2xl bg-[#f8e6cf] p-3 text-[15px]">השבוע הזה כבר עבר, אפשר רק לצפות בו.</p>
+        <p className="mb-4 rounded-2xl bg-[#fdebd9] p-3 text-[15px]">השבוע הזה כבר עבר, אפשר רק לצפות בו.</p>
       )}
 
       {!isPast && (
@@ -111,7 +111,7 @@ function Plan() {
           onClick={() => setCopyOpen(true)}
           className="card mb-5 flex w-full items-center gap-3 p-4 text-start"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#dfe8dc] text-accent">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ece8fb] text-accent">
             <Copy size={22} />
           </span>
           <span className="flex-1">
@@ -208,7 +208,7 @@ function Plan() {
           ))}
           {pastWeeks.length === 0 && <p className="py-2 text-center text-muted">אין עדיין שבועות קודמים.</p>}
           <button
-            className="w-full rounded-2xl px-4 py-3.5 text-[17px] font-semibold text-[#b23a2a]"
+            className="w-full rounded-2xl px-4 py-3.5 text-[17px] font-semibold text-[#d9534f]"
             onClick={async () => {
               await copyWeek(null, start);
               setCopyOpen(false);

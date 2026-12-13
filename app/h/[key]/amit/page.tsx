@@ -31,7 +31,7 @@ export default function AmitMode() {
   return (
     <main
       className="relative flex min-h-dvh flex-col items-center px-6 pb-10 pt-[max(env(safe-area-inset-top),1rem)] text-center transition-colors duration-500"
-      style={{ background: celebrate ? "#dfeedd" : current ? color.soft : "#fbefcf" }}
+      style={{ background: celebrate ? "#dff3e8" : current ? color.soft : "#fff3d6" }}
     >
       <Link
         href={`/h/${householdKey}`}
@@ -46,13 +46,13 @@ export default function AmitMode() {
           <div className="animate-pop flex h-44 w-44 items-center justify-center rounded-full bg-ok text-white shadow-lg">
             <Check size={110} strokeWidth={3.5} />
           </div>
-          <p className="font-display animate-pop text-4xl font-black">כל הכבוד, {name}!</p>
+          <p className="font-display animate-pop text-4xl font-bold">כל הכבוד, {name}!</p>
           <p className="text-5xl">⭐️🌈⭐️</p>
         </div>
       ) : !current ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6">
           <p className="text-8xl">🦄</p>
-          <p className="font-display text-4xl font-black">סיימת להיום!</p>
+          <p className="font-display text-4xl font-bold">סיימת להיום!</p>
           <p className="text-xl text-muted">אין עוד תרופות היום</p>
         </div>
       ) : (
@@ -91,7 +91,7 @@ function Current(props: {
     <div className="flex flex-1 flex-col items-center justify-between gap-6 pt-14">
       <div>
         <p className="text-2xl font-semibold text-ink/70">{props.canTake ? "עכשיו" : "התרופה הבאה ב־"}</p>
-        <p className="font-display text-7xl font-black tabular-nums">{props.time}</p>
+        <p className="font-display text-7xl font-bold tabular-nums">{props.time}</p>
       </div>
       <div
         className="animate-pop flex h-52 w-52 items-center justify-center rounded-[30%] shadow-xl"

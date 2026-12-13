@@ -62,13 +62,13 @@ function Today() {
             <Smile size={20} /> מצב {data.settings.childName}
           </Link>
         </div>
-        <p className="mt-6 text-[13px] font-bold tracking-[0.06em] text-clay">{isToday ? "היום" : "\u00a0"}</p>
-        <h1 className="text-[38px] font-black leading-[1.1]">{formatLongDate(day)}</h1>
+        <p className="mt-6 text-[16px] font-medium text-accent">{isToday ? greeting(now) : "\u00a0"}</p>
+        <h1 className="text-[38px] font-bold leading-[1.1]">{formatLongDate(day)}</h1>
         {doses.length > 0 && (
           <div className="mt-4">
-            <div className="h-2.5 overflow-hidden rounded-full bg-line/80">
+            <div className="h-3 overflow-hidden rounded-full bg-paper shadow-inner">
               <div
-                className="h-full rounded-full bg-ok transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-l from-mint to-ok transition-all duration-500"
                 style={{ width: `${(given / doses.length) * 100}%` }}
               />
             </div>
@@ -106,7 +106,7 @@ function Today() {
             return (
               <li key={time} className="flex gap-3">
                 <div className="flex w-14 shrink-0 flex-col items-center pt-2">
-                  <span className="font-display text-[20px] font-bold tabular-nums">{time}</span>
+                  <span className="text-[18px] font-semibold tabular-nums">{time}</span>
                   <span className="text-xs text-muted">{part.label}</span>
                   <span className="mt-2 w-0.5 flex-1 rounded-full bg-line" />
                 </div>
@@ -130,4 +130,12 @@ function Today() {
       />
     </main>
   );
+}
+
+function greeting(now: Date): string {
+  const h = now.getHours();
+  if (h >= 5 && h < 12) return "בוקר טוב ☀️";
+  if (h >= 12 && h < 17) return "צהריים טובים 🌤️";
+  if (h >= 17 && h < 21) return "ערב טוב 🌅";
+  return "לילה טוב 🌙";
 }
