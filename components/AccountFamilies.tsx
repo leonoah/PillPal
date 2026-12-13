@@ -86,7 +86,7 @@ export function AccountFamilies({
                     if (f.key !== current)
                       router.replace(`/h/${f.key}/settings`);
                   }}
-                  className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start ${on ? "bg-[#e0eeff]" : "bg-canvas"}`}
+                  className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start ${on ? "bg-[#dfe8dc]" : "bg-canvas"}`}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold">
@@ -105,7 +105,7 @@ export function AccountFamilies({
                       setConfirmKey(confirmKey === f.key ? null : f.key)
                     }
                     aria-label="מחיקת המשפחה"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-canvas text-[#d70015]"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-canvas text-[#b23a2a]"
                   >
                     <Trash2 size={18} />
                   </button>
@@ -121,7 +121,7 @@ export function AccountFamilies({
                   <div className="flex gap-2">
                     <button
                       disabled={busy}
-                      className="btn h-9 flex-1 bg-[#d70015] text-white"
+                      className="btn h-9 flex-1 bg-[#b23a2a] text-white"
                       onClick={async () => {
                         setBusy(true);
                         try {

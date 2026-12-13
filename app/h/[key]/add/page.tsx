@@ -96,7 +96,7 @@ function Wizard() {
   const usedColors = new Set(data.meds.map((m) => m.color));
 
   return (
-    <main className="flex min-h-dvh flex-col bg-white px-5 pt-[max(env(safe-area-inset-top),1rem)]">
+    <main className="flex min-h-dvh flex-col bg-paper px-5 pt-[max(env(safe-area-inset-top),1rem)]">
       <div className="mb-6 flex items-center gap-3">
         <button onClick={goBack} className="btn btn-quiet h-10 w-10" aria-label="חזרה">
           <ChevronRight size={22} />
@@ -146,7 +146,7 @@ function Wizard() {
 function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
   return (
     <div className="mb-6">
-      <h1 className="text-[30px] font-extrabold leading-tight tracking-tight">{children}</h1>
+      <h1 className="text-[30px] font-extrabold leading-tight">{children}</h1>
       {sub && <p className="mt-1 text-muted">{sub}</p>}
     </div>
   );
@@ -243,7 +243,7 @@ function FindStep({
       </label>
 
       {fromCabinet.length > 0 && (
-        <Section title="מהארון של עמית">
+        <Section title="מארון התרופות שלכם">
           {fromCabinet.map((m) => (
             <Row key={m.id} onClick={() => onPick(m, true)} badge={<MedBadge med={m} size={40} />} title={m.name} sub={ROUTES[m.route].label} />
           ))}
@@ -494,7 +494,7 @@ function TimesStep({
                     value={t.dose}
                     onChange={(e) => setDose(t.time, e.target.value)}
                     placeholder="כמות, למשל 5 מ״ל"
-                    className="h-11 flex-1 rounded-xl bg-white px-3 text-[17px] outline-none"
+                    className="h-11 flex-1 rounded-xl bg-paper px-3 text-[17px] outline-none"
                   />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -502,7 +502,7 @@ function TimesStep({
                     <button
                       key={d}
                       onClick={() => setDose(t.time, d)}
-                      className={`h-8 rounded-full px-3 text-sm ${t.dose === d ? "bg-ink text-white" : "bg-white"}`}
+                      className={`h-8 rounded-full px-3 text-sm ${t.dose === d ? "bg-ink text-white" : "bg-paper"}`}
                     >
                       {d}
                     </button>

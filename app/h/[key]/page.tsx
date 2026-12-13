@@ -58,15 +58,15 @@ function Today() {
               </Link>
             )}
           </div>
-          <Link href={`${base}/amit`} className="btn h-10 bg-[#ffcc00] px-4 text-[15px] text-ink">
+          <Link href={`${base}/amit`} className="btn h-10 bg-sun px-4 text-[15px] text-ink shadow-[0_6px_16px_-8px_rgb(200_150_40/0.8)]">
             <Smile size={20} /> מצב {data.settings.childName}
           </Link>
         </div>
-        <p className="mt-5 text-[15px] font-semibold text-muted">{isToday ? "היום" : ""}</p>
-        <h1 className="text-[34px] font-extrabold leading-tight tracking-tight">{formatLongDate(day)}</h1>
+        <p className="mt-6 text-[13px] font-bold tracking-[0.06em] text-clay">{isToday ? "היום" : "\u00a0"}</p>
+        <h1 className="text-[38px] font-black leading-[1.1]">{formatLongDate(day)}</h1>
         {doses.length > 0 && (
           <div className="mt-4">
-            <div className="h-2.5 overflow-hidden rounded-full bg-line">
+            <div className="h-2.5 overflow-hidden rounded-full bg-line/80">
               <div
                 className="h-full rounded-full bg-ok transition-all duration-500"
                 style={{ width: `${(given / doses.length) * 100}%` }}
@@ -106,7 +106,7 @@ function Today() {
             return (
               <li key={time} className="flex gap-3">
                 <div className="flex w-14 shrink-0 flex-col items-center pt-2">
-                  <span className="text-[17px] font-bold tabular-nums">{time}</span>
+                  <span className="font-display text-[20px] font-bold tabular-nums">{time}</span>
                   <span className="text-xs text-muted">{part.label}</span>
                   <span className="mt-2 w-0.5 flex-1 rounded-full bg-line" />
                 </div>

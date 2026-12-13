@@ -49,7 +49,7 @@ function History() {
       <header className="mb-5 flex items-end justify-between">
         <div>
           <p className="text-[15px] font-semibold text-muted">{weekLabel(start)}</p>
-          <h1 className="text-[34px] font-extrabold tracking-tight">
+          <h1 className="text-[34px] font-black">
             היסטוריה<span className="hidden print:inline"> · {data.settings.childName}</span>
           </h1>
         </div>
@@ -66,10 +66,10 @@ function History() {
       </header>
 
       <div className="mb-5 grid grid-cols-4 gap-2 text-center">
-        <Stat label="ניתנו" value={count("given")} tone="text-[#248a3d]" />
+        <Stat label="ניתנו" value={count("given")} tone="text-[#2f7d4f]" />
         <Stat label="דולגו" value={count("missed")} tone="text-muted" />
-        <Stat label="הקאה" value={count("vomited")} tone="text-[#c93400]" />
-        <Stat label="סירוב" value={count("refused")} tone="text-[#c93400]" />
+        <Stat label="הקאה" value={count("vomited")} tone="text-[#b4532a]" />
+        <Stat label="סירוב" value={count("refused")} tone="text-[#b4532a]" />
       </div>
 
       <button onClick={() => window.print()} className="btn btn-quiet mb-6 h-11 w-full print:hidden">
@@ -131,11 +131,11 @@ function describe(d: DoseInstance) {
   const at = d.log ? formatTime(new Date(d.log.at)) : "";
   switch (d.state) {
     case "given":
-      return { Icon: Check, text: `${at} · ${d.log!.by}`, tone: "text-[#248a3d]" };
+      return { Icon: Check, text: `${at} · ${d.log!.by}`, tone: "text-[#2f7d4f]" };
     case "vomited":
-      return { Icon: Frown, text: `הקיאה · ${d.log!.by}`, tone: "text-[#c93400]" };
+      return { Icon: Frown, text: `הקיאה · ${d.log!.by}`, tone: "text-[#b4532a]" };
     case "refused":
-      return { Icon: Hand, text: `סירבה · ${d.log!.by}`, tone: "text-[#c93400]" };
+      return { Icon: Hand, text: `סירבה · ${d.log!.by}`, tone: "text-[#b4532a]" };
     case "missed":
       return { Icon: Minus, text: "דולג", tone: "text-muted" };
     case "late":
