@@ -199,7 +199,7 @@ export function QuickPlanner({
                   onContextMenu={(e) => e.preventDefault()}
                   style={{ touchAction: "pan-x", WebkitTouchCallout: "none" }}
                   className={`flex w-[76px] shrink-0 select-none flex-col items-center gap-1 rounded-2xl px-1 py-2 transition ${
-                    on ? "bg-white shadow-md ring-2 ring-accent" : "bg-white/70"
+                    on ? "bg-paper shadow-md ring-2 ring-accent" : "bg-paper/70"
                   } ${drag?.med.id === m.id ? "opacity-40" : ""}`}
                 >
                   <MedBadge med={m} size={42} />
@@ -216,7 +216,7 @@ export function QuickPlanner({
             </Link>
           </div>
           {selectedMed && (
-            <div className="mt-2 flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm">
+            <div className="mt-2 flex items-center gap-2 rounded-2xl bg-paper px-3 py-2 text-sm">
               <MedBadge med={selectedMed} size={26} />
               <span className="flex-1 truncate font-semibold">{selectedMed.name}</span>
               <Link href={editHref(selectedMed.id)} className="btn btn-quiet h-8 px-3 text-sm">
@@ -224,7 +224,7 @@ export function QuickPlanner({
               </Link>
               <button
                 onClick={() => setConfirmDel(true)}
-                className="btn btn-quiet h-8 w-8 text-[#d70015]"
+                className="btn btn-quiet h-8 w-8 text-[#b23a2a]"
                 aria-label="מחיקת התרופה"
               >
                 <Trash2 size={15} />
@@ -235,13 +235,13 @@ export function QuickPlanner({
             </div>
           )}
           {selectedMed && confirmDel && (
-            <div className="mt-2 rounded-2xl bg-white p-3 text-sm">
+            <div className="mt-2 rounded-2xl bg-paper p-3 text-sm">
               <p className="mb-2">
                 למחוק את <b>{selectedMed.name}</b> מהתרופות שלי? כל המנות שלה יופסקו מעכשיו. ההיסטוריה נשמרת.
               </p>
               <div className="flex gap-2">
                 <button
-                  className="btn h-9 flex-1 bg-[#d70015] text-white"
+                  className="btn h-9 flex-1 bg-[#b23a2a] text-white"
                   onClick={async () => {
                     const m = selectedMed;
                     setConfirmDel(false);
@@ -278,7 +278,7 @@ export function QuickPlanner({
                 }
               }}
               className={`flex min-h-[52px] items-center gap-3 border-b border-line/60 px-4 py-1.5 last:border-0 transition-colors ${
-                hot ? "bg-[#e0eeff]" : tappable ? "active:bg-[#e0eeff]" : ""
+                hot ? "bg-[#dfe8dc]" : tappable ? "active:bg-[#dfe8dc]" : ""
               }`}
             >
               <span className={`w-12 shrink-0 text-[15px] font-bold tabular-nums ${items.length ? "" : "text-muted/60"}`}>
@@ -320,7 +320,7 @@ export function QuickPlanner({
                   );
                 })}
                 {hot && drag && (
-                  <span className="flex items-center gap-1.5 rounded-full bg-white py-1 pe-3 ps-1 opacity-70 ring-2 ring-accent">
+                  <span className="flex items-center gap-1.5 rounded-full bg-paper py-1 pe-3 ps-1 opacity-70 ring-2 ring-accent">
                     <MedBadge med={drag.med} size={28} />
                     <span className="text-[14px] font-semibold">{drag.med.name}</span>
                   </span>

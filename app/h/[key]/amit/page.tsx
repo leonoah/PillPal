@@ -31,11 +31,11 @@ export default function AmitMode() {
   return (
     <main
       className="relative flex min-h-dvh flex-col items-center px-6 pb-10 pt-[max(env(safe-area-inset-top),1rem)] text-center transition-colors duration-500"
-      style={{ background: celebrate ? "#e2f7e7" : current ? color.soft : "#fff8d6" }}
+      style={{ background: celebrate ? "#dfeedd" : current ? color.soft : "#fbefcf" }}
     >
       <Link
         href={`/h/${householdKey}`}
-        className="btn absolute end-4 top-[max(env(safe-area-inset-top),1rem)] h-10 w-10 bg-white/70"
+        className="btn absolute end-4 top-[max(env(safe-area-inset-top),1rem)] h-10 w-10 bg-paper/70"
         aria-label="יציאה ממצב עמית"
       >
         <X size={20} />
@@ -46,13 +46,13 @@ export default function AmitMode() {
           <div className="animate-pop flex h-44 w-44 items-center justify-center rounded-full bg-ok text-white shadow-lg">
             <Check size={110} strokeWidth={3.5} />
           </div>
-          <p className="animate-pop text-4xl font-extrabold">כל הכבוד, {name}!</p>
+          <p className="font-display animate-pop text-4xl font-black">כל הכבוד, {name}!</p>
           <p className="text-5xl">⭐️🌈⭐️</p>
         </div>
       ) : !current ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6">
           <p className="text-8xl">🦄</p>
-          <p className="text-4xl font-extrabold">סיימת להיום!</p>
+          <p className="font-display text-4xl font-black">סיימת להיום!</p>
           <p className="text-xl text-muted">אין עוד תרופות היום</p>
         </div>
       ) : (
@@ -91,7 +91,7 @@ function Current(props: {
     <div className="flex flex-1 flex-col items-center justify-between gap-6 pt-14">
       <div>
         <p className="text-2xl font-semibold text-ink/70">{props.canTake ? "עכשיו" : "התרופה הבאה ב־"}</p>
-        <p className="text-7xl font-extrabold tabular-nums tracking-tight">{props.time}</p>
+        <p className="font-display text-7xl font-black tabular-nums">{props.time}</p>
       </div>
       <div
         className="animate-pop flex h-52 w-52 items-center justify-center rounded-[30%] shadow-xl"
@@ -99,7 +99,7 @@ function Current(props: {
       >
         <Icon size={120} color="white" strokeWidth={2} />
       </div>
-      <div className="flex items-center gap-2 rounded-full bg-white/70 px-5 py-2 text-xl font-semibold">
+      <div className="flex items-center gap-2 rounded-full bg-paper/70 px-5 py-2 text-xl font-semibold">
         <R.Icon size={24} /> {R.label} · {props.dose}
       </div>
       {props.canTake ? (

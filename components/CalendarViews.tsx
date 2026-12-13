@@ -25,10 +25,10 @@ function dayStatus(data: HouseholdData, date: string, today: string, now: Date):
 }
 
 const STATUS_STYLE: Record<Exclude<DayStatus, null>, { bg: string; fg: string }> = {
-  ok: { bg: "#d8f5df", fg: "#1f7a36" },
-  miss: { bg: "#ffe1d6", fg: "#c93400" },
-  partial: { bg: "#e0eeff", fg: "#0058b0" },
-  planned: { bg: "#f0f0f3", fg: "#1d1d1f" },
+  ok: { bg: "#dbebd9", fg: "#2f6b45" },
+  miss: { bg: "#f6dccd", fg: "#a5482a" },
+  partial: { bg: "#f3e6c4", fg: "#8a6414" },
+  planned: { bg: "#ece5d6", fg: "#1e2b25" },
 };
 
 export const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -64,7 +64,7 @@ export function CalendarHeader({
       <div className="flex items-end justify-between">
         <div>
           <p className="text-[15px] font-semibold text-muted">{label}</p>
-          <h1 className="text-[34px] font-extrabold tracking-tight">יומן</h1>
+          <h1 className="text-[34px] font-black">יומן</h1>
         </div>
         <div className="flex gap-1 pb-2">
           <Link href={prevHref} className="btn btn-quiet h-9 w-9" aria-label="הקודם">
@@ -87,7 +87,7 @@ export function CalendarHeader({
             key={v}
             href={hrefFor(v)}
             replace
-            className={`rounded-[10px] py-1.5 text-center ${view === v ? "bg-white shadow-sm" : "text-muted"}`}
+            className={`rounded-[10px] py-1.5 text-center ${view === v ? "bg-paper shadow-sm" : "text-muted"}`}
           >
             {l}
           </Link>
@@ -223,8 +223,8 @@ export function YearView({ data, year, now, base }: { data: HouseholdData; year:
                       key={d}
                       className="relative aspect-square rounded-[3px]"
                       style={{
-                        background: st ? STATUS_STYLE[st].bg : "#f5f5f7",
-                        outline: d === today ? "1.5px solid #0071e3" : undefined,
+                        background: st ? STATUS_STYLE[st].bg : "#f4eee2",
+                        outline: d === today ? "1.5px solid #2d5b4b" : undefined,
                       }}
                     >
                       {ev && (

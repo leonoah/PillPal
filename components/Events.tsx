@@ -226,7 +226,7 @@ export function EventSheet({
         (confirm ? (
           <div className="mt-3 flex gap-2">
             <button
-              className="btn h-11 flex-1 bg-[#d70015] text-white"
+              className="btn h-11 flex-1 bg-[#b23a2a] text-white"
               onClick={async () => {
                 await deleteEvent(event.id);
                 onClose();
@@ -251,7 +251,7 @@ export function EventSheet({
                 להפסיק את החזרה מ־{formatShortDate(parseDateKey(occurrenceDate))} והלאה
               </button>
             )}
-            <button className="btn mt-3 h-11 w-full text-[#d70015]" onClick={() => setConfirm(true)}>
+            <button className="btn mt-3 h-11 w-full text-[#b23a2a]" onClick={() => setConfirm(true)}>
               <Trash2 size={16} /> {event.repeatWeeks ? "מחיקת כל המופעים" : "מחיקה מהיומן"}
             </button>
           </>

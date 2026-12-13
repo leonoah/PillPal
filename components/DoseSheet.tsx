@@ -9,10 +9,10 @@ import { stateText } from "./DoseCard";
 import { type DoseInstance } from "@/lib/schedule";
 import { useDeviceName, useStore } from "@/lib/store";
 
-const WHO = ["אמא", "אבא", "עמית"];
 
 export function DoseSheet({ dose, onClose }: { dose: DoseInstance | null; onClose: () => void }) {
-  const { markDose, undoDose, householdKey } = useStore();
+  const { markDose, undoDose, householdKey, data } = useStore();
+  const WHO = ["אמא", "אבא", data?.settings.childName || "הילד/ה"];
   const [me, setMe] = useDeviceName();
   const who = me || WHO[0];
   const options = me && !WHO.includes(me) ? [...WHO, me] : WHO;

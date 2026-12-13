@@ -94,7 +94,7 @@ export function WhatsAppConnect() {
             +{s.me?.number}
           </span>
         </span>
-        <button className="btn btn-quiet h-9 px-3 text-sm text-[#d70015]" disabled={busy} onClick={() => act("logout")}>
+        <button className="btn btn-quiet h-9 px-3 text-sm text-[#b23a2a]" disabled={busy} onClick={() => act("logout")}>
           <LogOut size={15} /> ניתוק
         </button>
       </div>
@@ -117,7 +117,7 @@ export function WhatsAppConnect() {
               בוואטסאפ בטלפון: הגדרות › מכשירים מקושרים › קישור מכשיר, וסורקים:
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.qr} alt="QR לחיבור וואטסאפ" className="mx-auto mb-3 w-56 rounded-xl bg-white p-2" />
+            <img src={s.qr} alt="QR לחיבור וואטסאפ" className="mx-auto mb-3 w-56 rounded-xl bg-paper p-2" />
           </>
         ) : null}
         {!usePhone ? (
@@ -132,7 +132,7 @@ export function WhatsAppConnect() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="972501234567"
-              className="h-11 min-w-0 flex-1 rounded-xl bg-white px-3 outline-none"
+              className="h-11 min-w-0 flex-1 rounded-xl bg-paper px-3 outline-none"
             />
             <button
               className="btn btn-primary h-11 px-4 disabled:opacity-40"

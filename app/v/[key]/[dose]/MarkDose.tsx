@@ -53,7 +53,7 @@ export function MarkDose({ householdKey, dose }: { householdKey: string; dose: s
     sub = res.error === "network" ? "נסו שוב בעוד רגע." : "אפשר לסמן ישירות באפליקציה.";
   } else if (res?.status === "marked" || res?.status === "already") {
     icon = (
-      <span className="grid h-24 w-24 place-items-center rounded-full bg-[#34c759] text-white shadow-lg">
+      <span className="grid h-24 w-24 place-items-center rounded-full bg-[#4a9468] text-white shadow-lg">
         <Check size={56} strokeWidth={3} />
       </span>
     );
@@ -68,7 +68,7 @@ export function MarkDose({ householdKey, dose }: { householdKey: string; dose: s
   return (
     <main dir="rtl" className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
       {icon}
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-black">{title}</h1>
       {sub ? <p className="text-lg text-muted">{sub}</p> : null}
       <div className="mt-4 flex flex-col items-center gap-3">
         {res?.status === "marked" ? (
@@ -84,7 +84,7 @@ export function MarkDose({ householdKey, dose }: { householdKey: string; dose: s
           <button
             onClick={() => call("POST")}
             disabled={busy}
-            className="rounded-full bg-[#34c759] px-6 py-3 font-semibold text-white active:opacity-80"
+            className="rounded-full bg-[#4a9468] px-6 py-3 font-semibold text-white active:opacity-80"
           >
             לסמן שוב
           </button>

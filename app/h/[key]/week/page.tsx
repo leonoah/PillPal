@@ -208,8 +208,8 @@ function Dot({ dose }: { dose: DoseInstance }) {
       title={`${dose.med.name} · ${dose.item.dose}`}
       className="relative flex h-7 w-7 items-center justify-center rounded-[30%]"
       style={{
-        background: given ? c.hex : problem ? "#e5e5ea" : c.soft,
-        outline: dose.state === "late" ? "2px solid #ff9500" : undefined,
+        background: given ? c.hex : problem ? "#e6ddcb" : c.soft,
+        outline: dose.state === "late" ? "2px solid #d9822b" : undefined,
       }}
     >
       {given ? (
@@ -227,7 +227,7 @@ function MedNote({ med, editHref }: { med: Medication; editHref: string }) {
   const cond = CONDITIONS[med.condition];
   const hasInfo = Boolean(med.note || cond.Icon);
   return (
-    <div className={`rounded-2xl bg-white px-3 py-2 ${open ? "col-span-2" : ""}`}>
+    <div className={`rounded-2xl bg-paper px-3 py-2 ${open ? "col-span-2" : ""}`}>
       <div className="flex items-center gap-2">
         <MedBadge med={med} size={28} />
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{med.name}</span>

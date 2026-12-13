@@ -1,12 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Heebo } from "next/font/google";
+import { Frank_Ruhl_Libre, Heebo } from "next/font/google";
 import "./globals.css";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"], variable: "--font-heebo", display: "swap" });
+const frank = Frank_Ruhl_Libre({
+  subsets: ["hebrew", "latin"],
+  weight: ["500", "700", "900"],
+  variable: "--font-frank",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "PillPal",
-  description: "תכנון וניהול התרופות של עמית לשבוע",
+  description: "יומן תרופות משפחתי: מתכננים את השבוע פעם אחת, ו־PillPal מזכיר, מסמן ומעדכן את כל המשפחה.",
   applicationName: "PillPal",
   appleWebApp: { capable: true, title: "PillPal", statusBarStyle: "default" },
   robots: { index: false, follow: false },
@@ -14,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f5f5f7",
+  themeColor: "#f4eee2",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -22,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="he" dir="rtl" className={heebo.variable}>
+    <html lang="he" dir="rtl" className={`${heebo.variable} ${frank.variable}`}>
       <body className="font-sans">{children}</body>
     </html>
   );

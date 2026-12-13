@@ -61,16 +61,17 @@ export const CONDITIONS: Record<ConditionKey, { label: string; Icon: LucideIcon 
 
 /** Ten colors that stay distinct; every med also has an icon so color is never the only cue. */
 export const COLORS: Record<string, { label: string; hex: string; soft: string }> = {
-  red: { label: "אדום", hex: "#FF3B30", soft: "#FFE5E3" },
-  orange: { label: "כתום", hex: "#FF9500", soft: "#FFF0DB" },
-  yellow: { label: "צהוב", hex: "#E6B800", soft: "#FFF8D6" },
-  green: { label: "ירוק", hex: "#34C759", soft: "#E2F7E7" },
-  mint: { label: "מנטה", hex: "#00B5AD", soft: "#DDF5F3" },
-  sky: { label: "תכלת", hex: "#32ADE6", soft: "#E0F3FB" },
-  blue: { label: "כחול", hex: "#007AFF", soft: "#E0EEFF" },
-  indigo: { label: "סגול כהה", hex: "#5856D6", soft: "#E8E8FA" },
-  purple: { label: "סגול", hex: "#AF52DE", soft: "#F4E6FA" },
-  pink: { label: "ורוד", hex: "#FF2D55", soft: "#FFE2E8" },
+  // Earthy, warm versions of the ten colors, tuned to the linen-and-eucalyptus look but still easy to tell apart.
+  red: { label: "אדום", hex: "#D2483A", soft: "#F8DFD8" },
+  orange: { label: "כתום", hex: "#E07B2E", soft: "#F9E5D0" },
+  yellow: { label: "צהוב", hex: "#D4A21F", soft: "#F7EDCB" },
+  green: { label: "ירוק", hex: "#4A9468", soft: "#DDEDDF" },
+  mint: { label: "מנטה", hex: "#2A9D8F", soft: "#D7EEEA" },
+  sky: { label: "תכלת", hex: "#3B93C4", soft: "#DCEBF3" },
+  blue: { label: "כחול", hex: "#2F5FA8", soft: "#DEE5F2" },
+  indigo: { label: "סגול כהה", hex: "#5B4FA6", soft: "#E5E2F3" },
+  purple: { label: "סגול", hex: "#9B4FB4", soft: "#F0E1F3" },
+  pink: { label: "ורוד", hex: "#D94A72", soft: "#F8DEE5" },
 };
 
 export const MED_ICONS: Record<string, LucideIcon> = {

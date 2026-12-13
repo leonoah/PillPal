@@ -9,17 +9,17 @@ import { formatTime, type DoseInstance } from "@/lib/schedule";
 export function stateText(d: DoseInstance): { text: string; tone: string } | null {
   switch (d.state) {
     case "given":
-      return { text: `ניתן ${formatTime(new Date(d.log!.at))} · ${d.log!.by}`, tone: "text-[#248a3d]" };
+      return { text: `ניתן ${formatTime(new Date(d.log!.at))} · ${d.log!.by}`, tone: "text-[#2f7d4f]" };
     case "vomited":
-      return { text: `הקיאה · ${d.log!.by}`, tone: "text-[#c93400]" };
+      return { text: `הקיאה · ${d.log!.by}`, tone: "text-[#b4532a]" };
     case "refused":
-      return { text: `סירבה · ${d.log!.by}`, tone: "text-[#c93400]" };
+      return { text: `סירבה · ${d.log!.by}`, tone: "text-[#b4532a]" };
     case "due":
       return { text: "עכשיו", tone: "text-accent" };
     case "late": {
       const h = Math.floor((d.minutesLeft ?? 0) / 60);
       const m = String((d.minutesLeft ?? 0) % 60).padStart(2, "0");
-      return { text: `באיחור · נשארו ${h}:${m} לתת`, tone: "text-[#c93400]" };
+      return { text: `באיחור · נשארו ${h}:${m} לתת`, tone: "text-[#b4532a]" };
     }
     case "missed":
       return { text: "דולג", tone: "text-muted" };
@@ -102,7 +102,7 @@ function StatusDot({ dose }: { dose: DoseInstance }) {
     );
   if (dose.state === "late")
     return (
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff0db] text-late">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f8e6cf] text-late">
         <Clock size={20} strokeWidth={2.4} />
       </span>
     );
